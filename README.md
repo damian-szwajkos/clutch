@@ -3,7 +3,8 @@
 Tap a dragon egg on your key ring. Your apps lock, you focus, and the egg starts to hatch.
 
 Version 1 MVP from `docs/clutch-brief.pdf`: plain NFC stickers (no light, no vibration,
-no Bluetooth egg). Android first, with an iPhone version on the same native API.
+no Bluetooth egg). iPhone and Android, on the same native API. Development
+happens on a Mac, so iPhone comes first in this file and in the work.
 Rules for working on the code are in `CLAUDE.md`; ideas that are not built yet are in `docs/ideas.md`.
 
 ## What is in it
@@ -17,9 +18,9 @@ Rules for working on the code are in `CLAUDE.md`; ideas that are not built yet a
 | Screens (expo-router) | `app/` |
 | Pixel UI kit | `src/ui/` |
 | Native layer, same API on both platforms | `modules/clutch-native/` |
-| Android: NFC entry, foreground service, usage-stats blocker, block screen | `modules/clutch-native/android/` |
 | iOS: Screen Time blocking, Core NFC, local notification | `modules/clutch-native/ios/` |
 | iOS Screen Time extensions (end on time, shield screen) | `targets/` |
+| Android: NFC entry, foreground service, usage-stats blocker, block screen | `modules/clutch-native/android/` |
 
 ## First run
 
@@ -36,16 +37,6 @@ npm test
 ```bash
 npx tsc --noEmit
 ```
-
-### Android (real phone with NFC, USB debugging on)
-
-```bash
-npx expo run:android --device
-```
-
-Then open Clutch once by hand (Android won't send tags to an app that was never opened).
-In a development build, tap **Developer** on the Nest to write an Ember or Moss egg to
-an NTAG213/215 sticker.
 
 ### iPhone (Mac with Xcode 16+, iPhone 7 or newer)
 
@@ -64,6 +55,17 @@ On iPhone, eggs are read with **Scan the egg**. For tap-and-go, open a dragon in
 Dragons tab, copy its Shortcuts link, and make a Shortcuts automation: *NFC → scan the egg →
 Open URLs → paste the link*, with *Ask Before Running* off.
 
+In a development build, tap **Developer** on the Nest to write an Ember or Moss egg to
+an NTAG213/215 sticker (this works on iPhone and Android).
+
+### Android (real phone with NFC, USB debugging on, Android SDK installed)
+
+```bash
+npx expo run:android --device
+```
+
+Then open Clutch once by hand (Android won't send tags to an app that was never opened).
+
 ## Backup and restore
 
 Dragons → **Backup and restore**. *Save a backup* writes one JSON file and opens
@@ -77,13 +79,14 @@ sessions don't replay celebrations. The rules are in `src/domain/backup.ts`.
 On iPhone the apps to block are kept by Screen Time, not in the file, so they
 are picked again in Setup.
 
+iPhone's iCloud device backup includes the database as usual. A session that
+was running when that backup was made ends as interrupted on the restored
+iPhone, because its device ID (kept in a file excluded from backups) differs.
+
 Android's own backup (to the user's Google account, and phone-to-phone copy
 during setup) stays on, but only for the dragon database. The rules come from
 `modules/clutch-native/plugin/withBackupRules.js`. The running session and
 caches are never backed up, so a session can't come back on another phone.
-iPhone's iCloud device backup includes the database as usual. A session that
-was running when that backup was made ends as interrupted on the restored
-iPhone, because its device ID (kept in a file excluded from backups) differs.
 
 ## Using different art
 
@@ -100,6 +103,25 @@ If the names or export scale differ, change `src/content/artPack.ts`
 `python3 scripts/make-icons.py path/to/egg.png`.
 
 ## Checks only a real phone can do
+
+iPhone, after building:
+
+1. Press **Scan the egg** and hold the iPhone to a written egg: the egg is
+   connected (Setup first, the first time).
+2. Set up the Shortcuts automation, then tap the egg with Clutch closed: Clutch
+   opens and the 5-second countdown starts. Also with Clutch open.
+3. Hold the iPhone on the egg for 5 seconds: one tap only.
+4. Pick one app in Setup → Apps to block, start a session, open that app: the
+   Clutch shield covers it.
+5. Call the iPhone during a session: the call is never covered.
+6. Tap the same egg during a session: "End early?" with a 60-second wait.
+7. Lock the iPhone, close Clutch and wait for the end: the shield lifts on time
+   and the finish notification arrives.
+8. Restart the iPhone mid-session: the session comes back as `interrupted` with
+   XP up to the last minute.
+9. Move the clock forward an hour mid-session: no extra XP.
+10. Turn off Screen Time access for Clutch mid-session: the timer goes on and the
+    Focus screen says blocking is off.
 
 Android, after building:
 
@@ -118,28 +140,27 @@ Android, after building:
    blocking is off.
 10. Tap with the screen locked: nothing happens.
 
-Backup, on either phone:
+Backup, iPhone first, then Android:
 
-11. Finish two sessions, then Dragons → Backup and restore → Save a backup, and
-    save the file to Files or Drive.
-12. In a development build, Developer → reset everything. Then tap the egg to
-    connect it again, and restore the file: the dragon comes back at the same
-    XP and level, with no hatch or evolve screen.
-13. Restore the same file again: "Nothing new".
-14. Restore a file that isn't a backup (any photo): an error, nothing changed.
-15. Android system backup: with a dragon that has XP, run
-    `adb shell bmgr backupnow app.clutch.focus`, uninstall Clutch, build it
-    again and open it: the dragon is back, and no session is running.
-
-iPhone: steps 1 to 6, 8 and 11 to 14 with Scan the egg or the Shortcuts automation. Also check that
-the shield lifts on time with Clutch closed.
+1. Finish two sessions, then Dragons → Backup and restore → Save a backup, and
+   save the file to Files (iPhone) or Drive.
+2. In a development build, Developer → reset everything. Then connect the egg
+   again and restore the file: the dragon comes back at the same XP and level,
+   with no hatch or evolve screen.
+3. Restore the same file again: "Nothing new".
+4. Restore a file that isn't a backup (any photo): an error, nothing changed.
+5. Android only, system backup: with a dragon that has XP, run
+   `adb shell bmgr backupnow app.clutch.focus`, uninstall Clutch, build it
+   again and open it: the dragon is back, and no session is running.
 
 ## Known limits (accepted for version 1)
 
-- Losing or wiping the phone loses the dragons. Add backup before anyone pays.
-- A copied sticker works as well as the original.
-- The user can always switch the blocker off in system settings.
-- iPhone: a Screen Time schedule fires on wall-clock time. If the clock is moved forward,
-  the shield can stay up until Clutch is opened; XP still uses a monotonic clock.
 - iPhone: TestFlight and App Store builds need Apple's Family Controls (Distribution)
   approval for the app and both extensions.
+- iPhone: a Screen Time schedule fires on wall-clock time. If the clock is moved forward,
+  the shield can stay up until Clutch is opened; XP still uses a monotonic clock.
+- iPhone: tap-and-go needs a Shortcuts automation; otherwise the user presses Scan the egg.
+- Dragons survive a lost or wiped phone only through a backup file or the phone's
+  own backup. There are no accounts or sync.
+- A copied sticker works as well as the original.
+- The user can always switch the blocker off in system settings.

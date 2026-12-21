@@ -10,12 +10,15 @@ expo-sqlite. Native Android code is Kotlin, in modules/clutch-native.
 Expo Go cannot run this app. Always use a development build.
 
 ## Commands
+- npx expo run:ios --device       build and install on the iPhone (Mac)
 - npx expo run:android --device   build and install on the phone
 - npx expo start --dev-client     start the bundler
 - npm test                        unit tests
 - npx tsc --noEmit                type check
 
 ## Rules
+- iOS first. The owner develops on a Mac. Build, check and document
+  iPhone before Android, and list iPhone steps first.
 - Work on one milestone at a time. Stop when its checks pass.
 - src/domain is pure TypeScript: no React, no database, no native.
   Every rule about XP, levels and session state lives there, tested.
@@ -54,8 +57,8 @@ to the iOS work below. Everything else in the brief still holds.
   Family Controls (Distribution) entitlement for the app and for
   both extensions. Ask early.
 - Do not edit ios/ by hand. It is generated, like android/.
-- npx expo run:ios --device   build and install on the iPhone (needs
-  a Mac with Xcode and ios.appleTeamId set in app.json)
+- npx expo run:ios --device needs a Mac with Xcode and
+  ios.appleTeamId set in app.json.
 
 ## Art packs
 - npm run assets [-- folder]   copy sprites and regenerate
