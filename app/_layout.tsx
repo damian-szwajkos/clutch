@@ -35,6 +35,7 @@ function Shell() {
         <Stack.Screen name="custom/[id]" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="block-list" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="setup" options={{ animation: 'slide_from_bottom' }} />
+        <Stack.Screen name="backup" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="dev" options={{ animation: 'slide_from_bottom' }} />
       </Stack>
       <NoticeBanner />

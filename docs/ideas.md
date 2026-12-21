@@ -5,8 +5,9 @@ version 1. Copied from docs/clutch-brief.pdf ("Ideas for later" and "The egg as
 hardware"). Keep this file up to date.
 
 > Status note, 21 December 2026: the owner asked for an iPhone version now, beside
-> Android. See "iPhone" below and the iOS section of CLAUDE.md. Everything else
-> here is still for later.
+> Android. See "iPhone" below and the iOS section of CLAUDE.md.
+> 21 December 2026: the owner asked for backup and restore by file. See "Backup
+> and accounts" below. Everything else here is still for later.
 
 ## Raising dragons
 
@@ -58,6 +59,10 @@ hardware"). Keep this file up to date.
 ## Platform and business
 
 - **Backup and accounts.** Needed before selling anything.
+  *Backup started 21 December 2026 at the owner's request: a backup file the
+  user saves and restores by hand (Dragons → Backup and restore). It merges by
+  egg id and session id, so restoring twice is safe. No accounts, no server,
+  no automatic upload. Accounts and sync are still for later.*
 - **iPhone.** A tap shows a notification that the user has to press. Blocking
   needs Apple's Family Controls approval, for the app and for each Screen Time
   extension. Ask early.

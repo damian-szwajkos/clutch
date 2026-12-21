@@ -184,6 +184,44 @@ export const t = {
     current: 'In the nest',
   },
 
+  backup: {
+    title: 'Backup',
+    open: 'Backup and restore',
+    intro:
+      'Your dragons live only on this phone. Save a backup file and keep it somewhere safe, so a new or wiped phone can get them back.',
+    last: (when: string) => `Last backup: ${when}.`,
+    never: 'No backup yet.',
+    save: 'Save a backup',
+    saveBody: 'Choose where to keep the file: your files, a drive or an email to yourself.',
+    saved: 'Backup ready. Keep the file somewhere safe.',
+    shareUnavailable: "This phone can't share files.",
+    restore: 'Restore from a file',
+    restoreBody: 'Adds the dragons and sessions this phone doesn\'t have. Nothing here is deleted or lowered.',
+    iosApps: 'Apps to block are not in the file on iPhone. Pick them again in Setup.',
+    confirmTitle: 'Restore this backup?',
+    confirmBody: (dragons: number, sessions: number, when: string) =>
+      `It has ${dragons} ${dragons === 1 ? 'dragon' : 'dragons'} and ${sessions} ${
+        sessions === 1 ? 'session' : 'sessions'
+      }, saved ${when}. Restoring twice is safe.`,
+    confirm: 'Restore',
+    otherPhone: 'Apps to block come from another kind of phone, so pick them again in Setup.',
+    done: (s: { newDragons: number; mergedDragons: number; newSessions: number; xpAdded: number }) =>
+      s.newSessions === 0 && s.newDragons === 0
+        ? 'Nothing new. This phone already has everything in that file.'
+        : `Restored ${s.newDragons + s.mergedDragons} ${s.newDragons + s.mergedDragons === 1 ? 'dragon' : 'dragons'} and ${
+            s.newSessions
+          } ${s.newSessions === 1 ? 'session' : 'sessions'} (+${fmtXp(s.xpAdded)} XP).`,
+    errors: {
+      'not-json': "That file isn't a Clutch backup.",
+      'not-clutch': "That file isn't a Clutch backup.",
+      'newer-format': 'That backup is from a newer Clutch. Update the app first.',
+      invalid: 'That backup is damaged. Nothing was changed.',
+      'unknown-kind': 'That backup has a dragon kind this version doesn\'t know. Update the app first.',
+      read: "Couldn't read that file. Nothing was changed.",
+      write: "Couldn't save the backup. Try again.",
+    },
+  },
+
   custom: {
     whatFor: (name: string) => `What is ${name} for?`,
     types: { anything: 'Anything', work: 'Work', study: 'Study', reading: 'Reading', chores: 'Chores' },

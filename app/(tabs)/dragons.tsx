@@ -84,6 +84,7 @@ export default function Dragons() {
         label={t.dragons.connect}
         onPress={() => (Platform.OS === 'ios' ? scan() : say(t.dragons.connectHint))}
       />
+      <PixelButton variant="quiet" small label={t.backup.open} onPress={() => router.push('/backup')} />
       <PixelButton variant="quiet" small label={t.dragons.export} onPress={() => exportSessions(say)} />
       <PixelButton variant="quiet" small label={t.setup.title} onPress={() => router.push('/setup')} />
     </Screen>

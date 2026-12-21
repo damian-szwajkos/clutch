@@ -238,7 +238,7 @@ export const effectiveBlockListId = (d: Pick<Dragon, 'blockListId'>) => d.blockL
 
 // ---------- settings ----------
 
-export type SettingKey = 'setup_done' | 'current_dragon_id' | 'force_sex' | 'shortcut_key';
+export type SettingKey = 'setup_done' | 'current_dragon_id' | 'force_sex' | 'shortcut_key' | 'last_backup_at';
 
 export async function getSetting(key: SettingKey): Promise<string | null> {
   const db = await getDb();

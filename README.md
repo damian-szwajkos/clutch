@@ -64,6 +64,19 @@ On iPhone, eggs are read with **Scan the egg**. For tap-and-go, open a dragon in
 Dragons tab, copy its Shortcuts link, and make a Shortcuts automation: *NFC → scan the egg →
 Open URLs → paste the link*, with *Ask Before Running* off.
 
+## Backup and restore
+
+Dragons → **Backup and restore**. *Save a backup* writes one JSON file and opens
+the share sheet, so the user chooses where it goes (files, a drive, an email to
+themselves). The app sends nothing anywhere on its own.
+
+*Restore from a file* merges, it never wipes: dragons are matched by egg id,
+sessions by session id, and a matched dragon only gains the XP of sessions it
+didn't have. Restoring the same file twice changes nothing, and restored
+sessions don't replay celebrations. The rules are in `src/domain/backup.ts`.
+On iPhone the apps to block are kept by Screen Time, not in the file, so they
+are picked again in Setup.
+
 ## Using different art
 
 Sprites are looked up by name, never by path:
@@ -97,7 +110,17 @@ Android, after building:
    blocking is off.
 10. Tap with the screen locked: nothing happens.
 
-iPhone: steps 1 to 6 and 8 with Scan the egg or the Shortcuts automation. Also check that
+Backup, on either phone:
+
+11. Finish two sessions, then Dragons → Backup and restore → Save a backup, and
+    save the file to Files or Drive.
+12. In a development build, Developer → reset everything. Then tap the egg to
+    connect it again, and restore the file: the dragon comes back at the same
+    XP and level, with no hatch or evolve screen.
+13. Restore the same file again: "Nothing new".
+14. Restore a file that isn't a backup (any photo): an error, nothing changed.
+
+iPhone: steps 1 to 6, 8 and 11 to 14 with Scan the egg or the Shortcuts automation. Also check that
 the shield lifts on time with Clutch closed.
 
 ## Known limits (accepted for version 1)

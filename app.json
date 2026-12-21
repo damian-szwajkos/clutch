@@ -13,7 +13,9 @@
       "supportsTablet": false,
       "entitlements": {
         "com.apple.developer.family-controls": true,
-        "com.apple.security.application-groups": ["group.app.clutch.focus"]
+        "com.apple.security.application-groups": [
+          "group.app.clutch.focus"
+        ]
       },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
@@ -50,11 +52,16 @@
       [
         "expo-build-properties",
         {
-          "android": { "targetSdkVersion": 36 },
-          "ios": { "deploymentTarget": "16.4" }
+          "android": {
+            "targetSdkVersion": 36
+          },
+          "ios": {
+            "deploymentTarget": "16.4"
+          }
         }
       ],
-      "@bacons/apple-targets"
+      "@bacons/apple-targets",
+      "expo-sharing"
     ],
     "experiments": {
       "reactCompiler": true
