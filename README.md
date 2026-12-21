@@ -77,6 +77,12 @@ sessions don't replay celebrations. The rules are in `src/domain/backup.ts`.
 On iPhone the apps to block are kept by Screen Time, not in the file, so they
 are picked again in Setup.
 
+Android's own backup (to the user's Google account, and phone-to-phone copy
+during setup) stays on, but only for the dragon database. The rules come from
+`modules/clutch-native/plugin/withBackupRules.js`. The running session and
+caches are never backed up, so a session can't come back on another phone.
+iPhone's iCloud device backup includes the database as usual.
+
 ## Using different art
 
 Sprites are looked up by name, never by path:
@@ -119,6 +125,9 @@ Backup, on either phone:
     XP and level, with no hatch or evolve screen.
 13. Restore the same file again: "Nothing new".
 14. Restore a file that isn't a backup (any photo): an error, nothing changed.
+15. Android system backup: with a dragon that has XP, run
+    `adb shell bmgr backupnow app.clutch.focus`, uninstall Clutch, build it
+    again and open it: the dragon is back, and no session is running.
 
 iPhone: steps 1 to 6, 8 and 11 to 14 with Scan the egg or the Shortcuts automation. Also check that
 the shield lifts on time with Clutch closed.

@@ -4,6 +4,6 @@
     "modules": ["ClutchNativeModule"]
   },
   "android": {
-    "modules": ["app.clutch.focus.native.ClutchNativeModule"]
+    "modules": ["app.clutch.focus.clutchnative.ClutchNativeModule"]
   }
 }

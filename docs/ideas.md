@@ -62,7 +62,8 @@ hardware"). Keep this file up to date.
   *Backup started 21 December 2026 at the owner's request: a backup file the
   user saves and restores by hand (Dragons → Backup and restore). It merges by
   egg id and session id, so restoring twice is safe. No accounts, no server,
-  no automatic upload. Accounts and sync are still for later.*
+  no automatic upload. Accounts and sync are still for later. Android's own
+  system backup is limited to the dragon database by backup rules.*
 - **iPhone.** A tap shows a notification that the user has to press. Blocking
   needs Apple's Family Controls approval, for the app and for each Screen Time
   extension. Ask early.

@@ -61,7 +61,8 @@
         }
       ],
       "@bacons/apple-targets",
-      "expo-sharing"
+      "expo-sharing",
+      "./modules/clutch-native/plugin/withBackupRules.js"
     ],
     "experiments": {
       "reactCompiler": true

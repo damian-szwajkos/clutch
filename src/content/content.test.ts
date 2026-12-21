@@ -74,3 +74,33 @@ describe('native files stay in sync', () => {
     expect(kotlin).toContain('"application/vnd.clutch.egg"');
   });
 });
+
+describe('Android setup stays in sync', () => {
+  const root = path.resolve(__dirname, '../..');
+  const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+
+  it('autolinking names a Kotlin class that exists', () => {
+    const config = JSON.parse(read('modules/clutch-native/expo-module.config.json'));
+    for (const cls of config.android.modules as string[]) {
+      const file = path.join('modules/clutch-native/android/src/main/java', ...cls.split('.')) + '.kt';
+      expect(fs.existsSync(path.join(root, file))).toBe(true);
+      expect(read(file)).toContain(`package ${cls.slice(0, cls.lastIndexOf('.'))}`);
+    }
+  });
+
+  it('system backup rules cover the database where expo-sqlite keeps it', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const rules = require('../../modules/clutch-native/plugin/withBackupRules.js');
+    const client = read('src/db/client.ts');
+    const sqlite = read('node_modules/expo-sqlite/android/src/main/java/expo/modules/sqlite/SQLiteModule.kt');
+    expect(client).toContain(`DB_NAME = '${rules.DB_NAME}'`);
+    expect(sqlite).toContain(`filesDir.canonicalPath + File.separator + "${rules.DB_DIR}"`);
+    for (const xml of Object.values(rules.FILES) as string[]) {
+      expect(xml).toContain(`<include domain="file" path="${rules.DB_DIR}/" />`);
+      expect(xml).not.toContain('sharedpref');
+    }
+    expect(rules.FILES.clutch_data_extraction_rules).toContain('<cloud-backup>');
+    expect(rules.FILES.clutch_data_extraction_rules).toContain('<device-transfer>');
+    expect(read('app.json')).toContain('./modules/clutch-native/plugin/withBackupRules.js');
+  });
+});
