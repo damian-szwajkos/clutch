@@ -1,56 +1,111 @@
-# Welcome to your Expo app 👋
+# Clutch
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Tap a dragon egg on your key ring. Your apps lock, you focus, and the egg starts to hatch.
 
-## Get started
+Version 1 MVP from `docs/clutch-brief.pdf`: plain NFC stickers (no light, no vibration,
+no Bluetooth egg). Android first, with an iPhone version on the same native API.
+Rules for working on the code are in `CLAUDE.md`; ideas that are not built yet are in `docs/ideas.md`.
 
-1. Install dependencies
+## What is in it
 
-   ```bash
-   npm install
-   ```
+| Part | Where |
+|---|---|
+| XP, levels, cracks, hatching, tap table (pure, tested) | `src/domain/` |
+| Kinds, stages, sprite names, all texts | `src/content/` |
+| SQLite schema, migrations, repositories | `src/db/` |
+| Start, early end, finish (one place) | `src/session/events.ts` |
+| Screens (expo-router) | `app/` |
+| Pixel UI kit | `src/ui/` |
+| Native layer, same API on both platforms | `modules/clutch-native/` |
+| Android: NFC entry, foreground service, usage-stats blocker, block screen | `modules/clutch-native/android/` |
+| iOS: Screen Time blocking, Core NFC, local notification | `modules/clutch-native/ios/` |
+| iOS Screen Time extensions (end on time, shield screen) | `targets/` |
 
-2. Start the app
+## First run
 
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Needs Node 22+, and a development build (Expo Go can't run this app).
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+```bash
+npm test
+```
 
-### Other setup steps
+```bash
+npx tsc --noEmit
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### Android (real phone with NFC, USB debugging on)
 
-## Learn more
+```bash
+npx expo run:android --device
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Then open Clutch once by hand (Android won't send tags to an app that was never opened).
+In a development build, tap **Developer** on the Nest to write an Ember or Moss egg to
+an NTAG213/215 sticker.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+### iPhone (Mac with Xcode 16+, iPhone 7 or newer)
 
-## Join the community
+1. Put your Apple Team ID in `app.json` → `expo.ios.appleTeamId`.
+2. In the Apple Developer portal, the bundle ids `app.clutch.focus`,
+   `app.clutch.focus.device-activity-monitor` and `app.clutch.focus.shield-config` need
+   the App Group `group.app.clutch.focus`, Family Controls (Development), and the app
+   also NFC Tag Reading. Xcode's automatic signing usually sets this up.
+3. Build:
 
-Join our community of developers creating universal apps.
+```bash
+npx expo run:ios --device
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+On iPhone, eggs are read with **Scan the egg**. For tap-and-go, open a dragon in the
+Dragons tab, copy its Shortcuts link, and make a Shortcuts automation: *NFC → scan the egg →
+Open URLs → paste the link*, with *Ask Before Running* off.
+
+## Using different art
+
+Sprites are looked up by name, never by path:
+
+```bash
+npm run assets -- path/to/your/sprites
+```
+
+This copies the PNGs to `assets/sprites/` and regenerates `src/content/sprites.generated.ts`.
+If the names or export scale differ, change `src/content/artPack.ts`
+(`EXPORT_SCALE`, `spriteNames`, `SCENE`). A new kind is one entry in `src/content/dragons.ts`.
+`npm test` fails if a kind is missing a sprite. App icons:
+`python3 scripts/make-icons.py path/to/egg.png`.
+
+## Checks only a real phone can do
+
+Android, after building:
+
+1. With Clutch closed and the phone unlocked, tap a written egg: Clutch opens, the egg
+   is connected (Setup first, the first time).
+2. Tap again: the 5-second countdown starts without touching the screen. Also with Clutch open.
+3. Leave the phone on the egg for 5 seconds: one tap only.
+4. Pick one app in Setup → Apps to block, start a session, open that app: it is covered
+   within about a second, also after swiping Clutch away.
+5. Call the phone during a session: the call is never covered.
+6. Tap the same egg during a session: "End early?" with a 60-second wait.
+7. Restart the phone mid-session: the session comes back as `interrupted` with XP up
+   to the last minute.
+8. Move the clock forward an hour mid-session: no extra XP, the session ends on time.
+9. Turn off usage access mid-session: the timer goes on and the Focus screen says
+   blocking is off.
+10. Tap with the screen locked: nothing happens.
+
+iPhone: steps 1 to 6 and 8 with Scan the egg or the Shortcuts automation. Also check that
+the shield lifts on time with Clutch closed.
+
+## Known limits (accepted for version 1)
+
+- Losing or wiping the phone loses the dragons. Add backup before anyone pays.
+- A copied sticker works as well as the original.
+- The user can always switch the blocker off in system settings.
+- iPhone: a Screen Time schedule fires on wall-clock time. If the clock is moved forward,
+  the shield can stay up until Clutch is opened; XP still uses a monotonic clock.
+- iPhone: TestFlight and App Store builds need Apple's Family Controls (Distribution)
+  approval for the app and both extensions.

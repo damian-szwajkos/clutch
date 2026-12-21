@@ -1,0 +1,76 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { STAGE_ORDER } from '@/domain/rules';
+import { hasSprite, spriteNames } from './artPack';
+import { KINDS } from './dragons';
+import { SPRITES } from './sprites.generated';
+
+jest.mock('./sprites.generated', () => {
+  const fs = jest.requireActual('node:fs');
+  const path = jest.requireActual('node:path');
+  const dir = path.join(__dirname, '../../assets/sprites');
+  const names = fs.readdirSync(dir).filter((f: string) => f.endsWith('.png')).map((f: string) => f.slice(0, -4));
+  return {
+    SPRITES: Object.fromEntries(names.map((n: string) => [n, 1])),
+    SPRITE_SIZES: Object.fromEntries(names.map((n: string) => [n, { w: 8, h: 8 }])),
+  };
+});
+
+describe('art pack', () => {
+  it('has every sprite each kind needs, for both sexes and every stage', () => {
+    const missing: string[] = [];
+    for (const kind of KINDS) {
+      for (let c = 0; c <= 3; c++) if (!hasSprite(spriteNames.egg(kind.id, c))) missing.push(spriteNames.egg(kind.id, c));
+      for (const name of [spriteNames.eggIcon(kind.id), spriteNames.hatching(kind.id)]) {
+        if (!hasSprite(name)) missing.push(name);
+      }
+      for (const stage of STAGE_ORDER) {
+        if (stage === 'egg') continue;
+        for (const sex of ['m', 'f'] as const) {
+          const name = spriteNames.dragon(kind.id, stage, sex);
+          if (!hasSprite(name)) missing.push(name);
+        }
+      }
+    }
+    for (const stage of STAGE_ORDER) {
+      for (const sex of ['m', 'f'] as const) {
+        const name = spriteNames.lcd(stage, sex);
+        if (!hasSprite(name)) missing.push(name);
+      }
+    }
+    for (const name of [spriteNames.sceneSky, spriteNames.sceneNest, spriteNames.sceneLcdHills]) {
+      if (!hasSprite(name)) missing.push(name);
+    }
+    expect([...new Set(missing)]).toEqual([]);
+  });
+
+  it('the registry is not empty', () => {
+    expect(Object.keys(SPRITES).length).toBeGreaterThan(10);
+  });
+});
+
+describe('native files stay in sync', () => {
+  const root = path.join(__dirname, '../..');
+  const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
+
+  it('the Screen Time extensions use the same ClutchShared.swift as the app module', () => {
+    const source = read('modules/clutch-native/ios/ClutchShared.swift');
+    expect(read('targets/clutch-monitor/ClutchShared.swift')).toBe(source);
+    expect(read('targets/clutch-shield/ClutchShared.swift')).toBe(source);
+  });
+
+  it('the Swift app group matches app.json', () => {
+    const appJson = JSON.parse(read('app.json'));
+    const groups: string[] = appJson.expo.ios.entitlements['com.apple.security.application-groups'];
+    const swift = read('modules/clutch-native/ios/ClutchShared.swift');
+    const match = swift.match(/static let appGroup = "([^"]+)"/);
+    expect(groups).toContain(match?.[1]);
+  });
+
+  it('the tag MIME type matches the Android manifest and NFC entry activity', () => {
+    const manifest = read('modules/clutch-native/android/src/main/AndroidManifest.xml');
+    const kotlin = read('modules/clutch-native/android/src/main/java/app/clutch/focus/clutchnative/NfcEntryActivity.kt');
+    expect(manifest).toContain('android:mimeType="application/vnd.clutch.egg"');
+    expect(kotlin).toContain('"application/vnd.clutch.egg"');
+  });
+});

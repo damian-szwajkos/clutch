@@ -1,0 +1,257 @@
+/**
+ * Every text the user sees, in one file, so it can be translated later.
+ * Voice: short, warm, a little funny. The egg is "it". Never shame stopping.
+ */
+import { Platform } from 'react-native';
+import { pronoun, type Sex } from '@/domain/rules';
+
+const ios = Platform.OS === 'ios';
+
+const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+const numberWords = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+export const countWord = (n: number) => numberWords[n] ?? String(n);
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export const fmtXp = (n: number) => n.toLocaleString('en-US');
+
+export const t = {
+  appName: 'Clutch',
+
+  tabs: { nest: 'Nest', dragons: 'Dragons', growth: 'Growth' },
+
+  common: {
+    save: 'Save',
+    cancel: 'Cancel',
+    done: 'Done',
+    back: 'Back',
+    openSettings: 'Open settings',
+    minutes: (n: number) => `${n} min`,
+    xp: (n: number) => `${fmtXp(n)} XP`,
+  },
+
+  tap: {
+    scanButton: 'Scan the egg',
+    hintTitle: 'Hold your phone to the egg',
+    hintBody: ios
+      ? 'Press Scan the egg, then hold the top of your iPhone against the egg until it buzzes.'
+      : 'Hold the back of your phone, near the camera, against the egg. The phone must be awake and unlocked. Clutch opens by itself.',
+    scanPrompt: 'Hold your iPhone near the egg.',
+    scanSuccess: 'Got it.',
+    unknownTag: 'That tag isn\u2019t an egg Clutch knows. Try another one.',
+    newerTag: 'This egg needs a newer Clutch. Update the app and tap again.',
+    unknownKind: 'This egg is a kind Clutch doesn\u2019t know yet. Update the app and tap again.',
+    busy: (name: string, minutesLeft: number) =>
+      `${name} is busy for ${minutesLeft} more ${plural(minutesLeft, 'minute', 'minutes')}. Tap that egg after.`,
+    nfcOff: 'NFC is off, so Clutch can\u2019t hear your egg.',
+    nfcMissing: 'This phone can\u2019t read eggs. Clutch needs NFC.',
+    tagLaunchOff: 'Your phone stops eggs from opening Clutch.',
+  },
+
+  nest: {
+    eggTitle: (cracks: number) => (cracks === 0 ? 'An egg!' : 'It moved!'),
+    eggSubtitle: (kind: string, level: number) => `${kind} egg, level ${level}`,
+    dragonSubtitle: (stage: string, level: number) => `${stage}, level ${level}`,
+    eggXp: (xp: number, of: number) => `${fmtXp(xp)} of ${fmtXp(of)} XP`,
+    hatchesAt: (level: number) => `Hatches at level ${level}`,
+    evolvesAt: (level: number) => `Evolves at level ${level}`,
+    topStage: 'Fully grown',
+    xpOf: (into: number, span: number) => `${fmtXp(into)} of ${fmtXp(span)} XP`,
+    eggStory: (cracks: number, sessionsLeft: number) =>
+      [
+        `It\u2019s cold. Your focus keeps it warm. ${countWord(sessionsLeft)} sessions of 25 minutes and something will hatch.`,
+        `One crack. It heard you. ${countWord(sessionsLeft)} more ${plural(sessionsLeft, 'session', 'sessions')} to go.`,
+        `Two sessions, two cracks. Something inside is scratching. ${countWord(sessionsLeft)} more and you\u2019ll meet it.`,
+        `Three cracks. It\u2019s nearly out. ${countWord(sessionsLeft)} more ${plural(sessionsLeft, 'session', 'sessions')}.`,
+      ][Math.min(cracks, 3)],
+    eggStoryBold: (cracks: number) => ['It\u2019s cold.', 'One crack.', 'Two sessions, two cracks.', 'Three cracks.'][Math.min(cracks, 3)],
+    firstTapNote: ios
+      ? 'From now on, press Scan the egg and hold your iPhone to it.'
+      : 'From now on, one tap on the egg opens the app and starts.',
+    startFirst: 'Start the first session',
+    tapToStart: ios ? 'Scan the egg to start.' : 'Tap your phone on the egg to start.',
+    dragonLine: (name: string, minutesToNext: number | null) =>
+      minutesToNext === null
+        ? `${name} is as big as dragons get.`
+        : `${minutesToNext} more focus minutes and ${name} grows up.`,
+    noDragons: 'No egg yet',
+    noDragonsBody: ios
+      ? 'Press Scan the egg and hold your iPhone to an egg sticker to connect it.'
+      : 'Tap your phone on an egg sticker to connect it.',
+    devButton: 'Developer',
+  },
+
+  start: {
+    title: (minutes: number, seconds: number) =>
+      `${minutes} minutes, starting in ${seconds} ${plural(seconds, 'second', 'seconds')}`,
+    lengthXp: (minutes: number) => `${fmtXp(minutes * 10)} XP`,
+    blockList: 'Block list',
+    blockListValue: (name: string, count: number) => `${name}, ${count} ${plural(count, 'app', 'apps')}`,
+    stillGetsThrough: 'Still gets through',
+    stillGetsThroughValue: ios ? 'Calls, apps you didn\u2019t pick' : 'Calls, Messages, Settings',
+    note: 'The tap did it all. Change the length now, or just put the phone down.',
+    startNow: 'Start now',
+    cancel: 'Cancel',
+    failed: 'The session couldn\u2019t start. Check the permissions in Setup.',
+  },
+
+  focus: {
+    titleEgg: 'Keeping the egg warm',
+    titleDragon: (name: string) => `${name} is training`,
+    soFar: (xp: number, minutesPerBlock: number) =>
+      `${fmtXp(xp)} XP so far. One block is ${minutesPerBlock === 1 ? 'one minute' : `${minutesPerBlock} minutes`}.`,
+    needToStop: ios
+      ? 'Need to stop? Scan the egg. You keep the XP for every full minute.'
+      : 'Need to stop? Tap the egg. You keep the XP for every full minute.',
+    endTitle: 'End early?',
+    endBody: 'You keep the XP for every full minute.',
+    endWait: (seconds: number) => `End works in ${seconds} s`,
+    endButton: 'End now',
+    keepGoing: 'Keep going',
+    blockingOff: 'Blocking is off. Turn the permission back on in Setup; the timer goes on.',
+    devSkipAhead: 'Skip ahead two sessions',
+    devSkipEnd: 'Skip to the end',
+    runningNoticeTitle: (who: string) => `${who} is focusing`,
+    runningNoticeBody: 'Tap to see the timer.',
+    finishNoticeTitle: (minutes: number) => `${minutes} minutes, done`,
+    finishNoticeBody: (who: string) => `${who} felt every minute. Open Clutch to see.`,
+  },
+
+  block: {
+    title: (name: string) => `${name} is sitting on this app`,
+    titleEgg: 'The egg is sitting on this app',
+    body: (name: string) => `You have {minutes} minutes left. ${name} moves when you\u2019re done.`,
+    bodyEgg: 'You have {minutes} minutes left. It moves when you\u2019re done.',
+    button: 'Back to work',
+  },
+
+  reward: {
+    title: (minutes: number) => `${minutes} ${plural(minutes, 'minute', 'minutes')},\nall yours`,
+    xpFor: (name: string) => `for ${name}, forever`,
+    level: (n: number) => `Level ${n}`,
+    lookCloser: 'Look closer',
+    backToNest: 'Back to the nest',
+    glowing: (name: string) => `Wait. ${name} is glowing.`,
+    interrupted: 'The phone stopped the session. You keep every full minute.',
+    endedEarly: 'Stopped early. Every full minute counts.',
+  },
+
+  hatch: {
+    title: 'It hatched!',
+    body: (sex: Sex, minutes: number) =>
+      `Level 5, and it\u2019s a ${sex === 'm' ? 'boy' : 'girl'}. You kept the egg warm for ${minutes} minutes.`,
+    nameLabel: 'Name your dragon',
+    namePlaceholder: 'Toast',
+    note: ios
+      ? 'Scanning the egg on your keys now wakes this dragon.'
+      : 'The egg on your keys now wakes this dragon.',
+    sayHello: 'Say hello',
+  },
+
+  evolve: {
+    title: (name: string, stage: string) => `${name} became a ${stage}`,
+    meet: (name: string) => `Meet the new ${name}`,
+  },
+
+  growth: {
+    title: 'Growing up',
+    levels: (from: number, to: number | null) => (to === null ? `Level ${from}` : `Level ${from} to ${to}`),
+    hereNow: (level: number) => `You are here, level ${level}.`,
+    toGo: (minutes: number) => {
+      const h = Math.floor(minutes / 60);
+      const m = minutes % 60;
+      return `${h ? `${h} h ` : ''}${m} min to go`;
+    },
+    passed: 'Done',
+    eggHint: 'Keep it warm with focus',
+  },
+
+  dragons: {
+    title: 'Your dragons',
+    rowMeta: (type: string, minutes: number) => `${type}, ${minutes} min`,
+    level: (n: number) => `Level ${n}`,
+    unnamedEgg: (kind: string) => `${kind} egg`,
+    help: ios
+      ? 'Scan an egg to wake its dragon. Tap a dragon here to set its usual session.'
+      : 'Tap an egg to wake its dragon. Tap a dragon here to set its usual session.',
+    another: 'Got another egg?',
+    anotherBody: 'Connect it and start warming it.',
+    connect: 'Connect an egg',
+    connectHint: ios
+      ? 'Hold your iPhone to the new egg.'
+      : 'Tap your phone on the new egg. It shows up here at level 1.',
+    export: 'Share session list',
+    exportEmpty: 'No sessions yet.',
+    current: 'In the nest',
+  },
+
+  custom: {
+    whatFor: (name: string) => `What is ${name} for?`,
+    types: { anything: 'Anything', work: 'Work', study: 'Study', reading: 'Reading', chores: 'Chores' },
+    usualLength: 'Usual length',
+    name: 'Name',
+    blockList: 'Block list',
+    sameAsDefault: 'Same as default',
+    ownList: (count: number) => `Own list, ${count} ${plural(count, 'app', 'apps')}`,
+    useOwnList: 'Use its own block list',
+    editList: 'Edit',
+    summary: (name: string, minutes: number) => `Tap the egg and ${name} starts ${minutes} minutes.`,
+    shortcutTitle: 'Tap-and-go with Shortcuts',
+    shortcutBody:
+      'iPhone can open Clutch when the egg touches it. In Shortcuts, add a Personal Automation \u201cNFC\u201d, scan this egg, then add \u201cOpen URLs\u201d with the link below and turn off \u201cAsk Before Running\u201d.',
+    copyLink: 'Copy link',
+    copied: 'Copied',
+    showInNest: 'Show in the nest',
+  },
+
+  blockList: {
+    title: 'Block list',
+    search: 'Search apps',
+    never: 'Calls, messages, settings and the home screen are never blocked.',
+    iosPick: 'Choose apps',
+    iosBody: 'Pick the apps and categories to block during a session. iPhone keeps the list private, even from Clutch.',
+    iosCount: (n: number) => (n ? `${n} picked` : 'Nothing picked yet'),
+    defaultName: 'Default',
+  },
+
+  setup: {
+    title: 'Setup',
+    intro: ios
+      ? 'Clutch needs a few things once. Each one is a switch you can turn off later.'
+      : 'Clutch needs a few switches once. Each one is in Android settings, and you can turn it off later.',
+    steps: {
+      nfc: { title: 'NFC on', body: 'So the phone can hear the egg.' },
+      tagLaunch: { title: 'Let eggs open Clutch', body: 'Android lets you stop apps from opening by tags. Allow it for Clutch.' },
+      notifications: { title: 'Notifications', body: 'Shows the running session and tells you when it\u2019s done.' },
+      usageAccess: { title: 'Usage access', body: 'Lets Clutch see which app is in front, so it can cover blocked ones.' },
+      overlay: { title: 'Display over other apps', body: 'Lets Clutch show its screen over a blocked app.' },
+      screenTime: { title: 'Screen Time', body: 'Lets Clutch block the apps you pick. Nothing leaves your phone.' },
+      apps: { title: 'Apps to block', body: 'Pick what stays shut while you focus.' },
+    },
+    allow: 'Allow',
+    awake: ios
+      ? 'Eggs are read when you press Scan the egg.'
+      : 'Taps work when the phone is awake and unlocked. The first time, open Clutch by hand.',
+    finish: 'All set',
+    later: 'Skip for now',
+  },
+
+  dev: {
+    title: 'Developer',
+    write: (kind: string) => `Write a ${kind} egg`,
+    writePrompt: 'Hold a sticker to the phone.',
+    written: (payload: string, bytes: number) => `Written: ${payload} (${bytes} bytes)`,
+    tooBig: (bytes: number) => `Too big for an NTAG213: ${bytes} bytes`,
+    fakeTap: (name: string) => `Fake tap: ${name}`,
+    fakeNewEgg: 'Fake tap: a new egg',
+    forceSex: 'Next hatch',
+    addXp: (n: number) => `+${n} XP to the nest dragon`,
+    reset: 'Delete all data',
+    native: 'Native check',
+  },
+} as const;
+
+/** "Toast", or "The egg" before hatching. */
+export const displayName = (d: { name: string | null; sex: Sex | null }) => d.name ?? 'The egg';
+
+/** "he / she / it", capitalised for the start of a sentence. */
+export const Pronoun = (sex: Sex | null) => cap(pronoun(sex));

@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.clutch.focus.clutchnative'
+version = '0.1.0'
+
+android {
+  // "native" is a Java keyword, so the package is clutchnative.
+  namespace "app.clutch.focus.clutchnative"
+  defaultConfig {
+    versionCode 1
+    versionName "0.1.0"
+  }
+  buildFeatures {
+    buildConfig true
+  }
+  lintOptions {
+    abortOnError false
+  }
+}

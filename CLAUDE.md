@@ -1,0 +1,64 @@
+# Clutch
+
+Android app. An NFC egg starts a focus session, the session blocks
+chosen apps, and focus minutes hatch and raise a dragon.
+Full brief: docs/clutch-brief.pdf. Art and screens: docs/assets/.
+
+## Stack
+Expo SDK 58, React Native 0.88, TypeScript (strict), expo-router,
+expo-sqlite. Native Android code is Kotlin, in modules/clutch-native.
+Expo Go cannot run this app. Always use a development build.
+
+## Commands
+- npx expo run:android --device   build and install on the phone
+- npx expo start --dev-client     start the bundler
+- npm test                        unit tests
+- npx tsc --noEmit                type check
+
+## Rules
+- Work on one milestone at a time. Stop when its checks pass.
+- src/domain is pure TypeScript: no React, no database, no native.
+  Every rule about XP, levels and session state lives there, tested.
+- Never store level or stage. Work them out from xp.
+- The native service owns the running session. JS only displays it.
+- Award XP once per session id, in one transaction with the session.
+- Never block the dialer, messages, settings, the launcher or Clutch.
+- Nothing leaves the phone: no accounts, analytics or network calls.
+- Do not build anything in docs/ideas.md or "Not in version 1".
+- If a change would block an idea in docs/ideas.md, tell me first.
+- Add new ideas I mention to docs/ideas.md.
+- Do not edit android/ by hand. It is generated. Native changes go in
+  modules/clutch-native or app.json.
+- Check current docs before using an Android or Expo API.
+
+## Before saying a milestone is done
+Run npm test and the type check. Then list what only I can check on
+the phone (NFC, blocking, locked screen), step by step.
+
+## iOS (added on request after the brief, 21 December 2026)
+The owner asked for an iPhone version beside Android. The brief lists
+"iPhone version" under "Not in version 1"; that line no longer applies
+to the iOS work below. Everything else in the brief still holds.
+- Same clutch-native API on both platforms. Swift lives in
+  modules/clutch-native/ios. Screen Time extensions live in targets/
+  (@bacons/apple-targets): clutch-monitor ends a session on time,
+  clutch-shield draws the block screen.
+- targets/*/ClutchShared.swift are copies of
+  modules/clutch-native/ios/ClutchShared.swift. Edit the module copy,
+  then copy it over. A test checks that they match.
+- iOS reads eggs with Core NFC when the user presses "Scan the egg".
+  Tap-and-go uses a Shortcuts NFC automation that opens
+  clutch://tap?egg=...&key=... (the key stops browser links).
+- Blocking uses FamilyControls (.individual). Development builds work
+  without Apple's approval; TestFlight and the App Store need the
+  Family Controls (Distribution) entitlement for the app and for
+  both extensions. Ask early.
+- Do not edit ios/ by hand. It is generated, like android/.
+- npx expo run:ios --device   build and install on the iPhone (needs
+  a Mac with Xcode and ios.appleTeamId set in app.json)
+
+## Art packs
+- npm run assets [-- folder]   copy sprites and regenerate
+  src/content/sprites.generated.ts (default: docs/assets/sprites)
+- Sprite names are decided in src/content/artPack.ts, kinds in
+  src/content/dragons.ts. Screens never build sprite names.
