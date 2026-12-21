@@ -19,6 +19,11 @@ enum ClutchShared {
     var startedAt: Double
     /// CLOCK_MONOTONIC at start, in ms. Counts during sleep, resets on reboot.
     var startMono: Double
+    /// ID of the iPhone the session started on (see currentDeviceId). An
+    /// iCloud device backup can carry this state to another iPhone, or to the
+    /// same one after a wipe, where the ID differs and startMono means nothing.
+    /// Optional so state saved before this field still decodes.
+    var deviceId: String?
     var heartbeatElapsedMs: Double
     var blockListId: String
     var blockTitle: String
@@ -52,6 +57,34 @@ enum ClutchShared {
 
   static func nowMs() -> Double { Date().timeIntervalSince1970 * 1000 }
 
+  /// A random ID kept in a file that is excluded from backups, so a restored
+  /// backup never has it and a new one is made. Works in the extensions too
+  /// (UIDevice is main-thread only). nil if the file can't be read or written,
+  /// for example before the first unlock after a restart.
+  static func currentDeviceId() -> String? {
+    guard let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else {
+      return nil
+    }
+    var url = dir.appendingPathComponent("device-id")
+    if let id = try? String(contentsOf: url, encoding: .utf8), !id.isEmpty { return id }
+    do {
+      try UUID().uuidString.write(to: url, atomically: true, encoding: .utf8)
+      var values = URLResourceValues()
+      values.isExcludedFromBackup = true
+      try url.setResourceValues(values)
+      // Read back: if two processes raced, both use the file that won.
+      return try String(contentsOf: url, encoding: .utf8)
+    } catch {
+      return nil
+    }
+  }
+
+  /// True if the session started on another iPhone (restored from a backup).
+  static func startedElsewhere(_ a: Active) -> Bool {
+    guard let started = a.deviceId, let here = currentDeviceId() else { return false }
+    return started != here
+  }
+
   // MARK: active
 
   static func loadActive() -> Active? {
@@ -67,8 +100,9 @@ enum ClutchShared {
     }
   }
 
-  /// Monotonic elapsed ms, or nil after a reboot.
+  /// Monotonic elapsed ms, or nil after a reboot or on another iPhone.
   static func elapsedMs(_ a: Active) -> Double? {
+    if startedElsewhere(a) { return nil }
     let now = monotonicMs()
     return now < a.startMono ? nil : now - a.startMono
   }

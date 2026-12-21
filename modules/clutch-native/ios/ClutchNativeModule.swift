@@ -147,6 +147,7 @@ public class ClutchNativeModule: Module {
         plannedMinutes: s.plannedMinutes,
         startedAt: s.startedAt,
         startMono: ClutchShared.monotonicMs(),
+        deviceId: ClutchShared.currentDeviceId(),
         heartbeatElapsedMs: 0,
         blockListId: request.blockListId,
         blockTitle: request.blockScreen.title,

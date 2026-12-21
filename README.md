@@ -81,7 +81,9 @@ Android's own backup (to the user's Google account, and phone-to-phone copy
 during setup) stays on, but only for the dragon database. The rules come from
 `modules/clutch-native/plugin/withBackupRules.js`. The running session and
 caches are never backed up, so a session can't come back on another phone.
-iPhone's iCloud device backup includes the database as usual.
+iPhone's iCloud device backup includes the database as usual. A session that
+was running when that backup was made ends as interrupted on the restored
+iPhone, because its device ID (kept in a file excluded from backups) differs.
 
 ## Using different art
 
