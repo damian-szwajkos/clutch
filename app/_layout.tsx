@@ -6,6 +6,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { TestSpeedRunner } from '@/session/TestSpeedRunner';
 import { ClutchProvider, useClutch } from '@/state/ClutchProvider';
 import { colors } from '@/theme';
 import { NoticeBanner } from '@/ui/Notice';
@@ -39,6 +40,7 @@ function Shell() {
         <Stack.Screen name="dev" options={{ animation: 'slide_from_bottom' }} />
       </Stack>
       <NoticeBanner />
+      {__DEV__ ? <TestSpeedRunner /> : null}
     </>
   );
 }

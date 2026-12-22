@@ -55,7 +55,7 @@ On iPhone, eggs are read with **Scan the egg**. For tap-and-go, open a dragon in
 Dragons tab, copy its Shortcuts link, and make a Shortcuts automation: *NFC → scan the egg →
 Open URLs → paste the link*, with *Ask Before Running* off.
 
-In a development build, tap **Developer** on the Nest to write an Ember or Moss egg to
+In a development build, tap **Test panel** on the Nest to write an Ember or Moss egg to
 an NTAG213/215 sticker (this works on iPhone and Android).
 
 ### Android (real phone with NFC, USB debugging on, Android SDK installed)
@@ -104,6 +104,23 @@ If the names or export scale differ, change `src/content/artPack.ts`
 `npm test` fails if a kind is missing a sprite. App icons:
 `python3 scripts/make-icons.py path/to/icon.png path/to/sprite.png`.
 
+## Test panel
+
+Development builds only (`npx expo run:ios --device` makes one). Open it with
+**Test panel** at the top of the nest, or **Panel** during a session.
+
+- **Session:** run at 10×, 60× or 300×, skip minutes, leave only 30 seconds, or
+  end as completed, ended early or stopped by a restart. The native side does the
+  skipping, so blocking, the notification and XP work as in a real session. The
+  speed only counts while Clutch is open.
+- **Dragon:** jump to any stage with its real hatch or evolve screen, go back to
+  an egg, add XP, choose boy or girl for the next hatch.
+- **Eggs:** fake taps, fake new eggs, write stickers.
+- **App:** permissions at a glance, Setup, sample dragons, delete all data.
+
+Going back a stage deletes that dragon's sessions, so don't use the panel on
+dragons you want to keep.
+
 ## Checks only a real phone can do
 
 iPhone, after building:
@@ -146,7 +163,7 @@ Backup, iPhone first, then Android:
 
 1. Finish two sessions, then Dragons → Backup and restore → Save a backup, and
    save the file to Files (iPhone) or Drive.
-2. In a development build, Developer → reset everything. Then connect the egg
+2. In a development build, Test panel → Delete all data. Then connect the egg
    again and restore the file: the dragon comes back at the same XP and level,
    with no hatch or evolve screen.
 3. Restore the same file again: "Nothing new".

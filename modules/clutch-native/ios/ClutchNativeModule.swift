@@ -159,7 +159,7 @@ public class ClutchNativeModule: Module {
       )
       ClutchShared.saveActive(active)
       Self.applyShields(blockListId: request.blockListId)
-      Self.startMonitoring(minutes: s.plannedMinutes)
+      Self.startMonitoring(remainingMs: active.plannedMs)
       Self.scheduleFinishNotification(active)
     }
 
@@ -205,13 +205,24 @@ public class ClutchNativeModule: Module {
       ClutchShared.confirmSaved(id)
     }
 
-    Function("debugFinishNow") {
+    Function("debugFinish") { (outcome: String) in
       #if DEBUG
       guard let a = ClutchShared.loadActive() else { return }
-      ClutchShared.finish(a, outcome: "completed", elapsedMs: a.plannedMs)
+      let elapsed = outcome == "completed" ? a.plannedMs : (ClutchShared.elapsedMs(a) ?? a.heartbeatElapsedMs)
+      ClutchShared.finish(a, outcome: outcome, elapsedMs: elapsed)
       Self.stopMonitoring()
       UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.finishNotificationId])
       self.sendEvent("onSessionFinished", ["id": a.id])
+      #endif
+    }
+
+    Function("debugSkip") { (ms: Double, reschedule: Bool) in
+      #if DEBUG
+      guard var a = ClutchShared.loadActive(), ClutchShared.elapsedMs(a) != nil else { return }
+      a.startMono -= max(0, min(ms, ClutchShared.remainingMs(a) - 1000))
+      ClutchShared.saveActive(a)
+      Self.scheduleFinishNotification(a)
+      if reschedule { Self.startMonitoring(remainingMs: ClutchShared.remainingMs(a)) }
       #endif
     }
 
@@ -256,13 +267,16 @@ public class ClutchNativeModule: Module {
 
   /// The monitor extension's intervalDidEnd ends the session on time.
   /// Screen Time needs at least 15 minutes, which every session length meets.
-  static func startMonitoring(minutes: Int) {
+  /// Only the test panel leaves less: then the schedule starts in the past.
+  static func startMonitoring(remainingMs: Double) {
     let center = DeviceActivityCenter()
     let name = DeviceActivityName(ClutchShared.monitorName)
     center.stopMonitoring([name])
     let calendar = Calendar.current
-    let start = Date()
-    let end = start.addingTimeInterval(TimeInterval(minutes * 60))
+    let now = Date()
+    let end = now.addingTimeInterval(remainingMs / 1000)
+    let minimum: TimeInterval = 15 * 60
+    let start = remainingMs / 1000 >= minimum ? now : end.addingTimeInterval(-minimum - 60)
     let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
     let schedule = DeviceActivitySchedule(
       intervalStart: calendar.dateComponents(parts, from: start),
@@ -286,7 +300,7 @@ public class ClutchNativeModule: Module {
     content.title = a.finishTitle
     content.body = a.finishBody
     content.sound = .default
-    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: a.plannedMs / 1000, repeats: false)
+    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, ClutchShared.remainingMs(a) / 1000), repeats: false)
     let request = UNNotificationRequest(identifier: finishNotificationId, content: content, trigger: trigger)
     UNUserNotificationCenter.current().add(request)
   }

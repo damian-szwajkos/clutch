@@ -43,6 +43,8 @@ type Ctx = {
   setCurrent: (dragonId: string) => Promise<void>;
   completeSetup: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** Open the reward screen if a finished session has not been shown yet. */
+  showRewards: () => Promise<void>;
   /** Ask the native side what is running. */
   sync: () => void;
   say: (text: string) => void;
@@ -71,6 +73,8 @@ export function ClutchProvider({ children }: PropsWithChildren) {
   const dragonsRef = useRef<Dragon[]>([]);
   const setupRef = useRef(false);
   const kindByEgg = useRef(new Map<string, string>());
+  const collecting = useRef<Promise<void>>(Promise.resolve());
+  const collectRef = useRef<() => Promise<void>>(async () => {});
   const pendingConnect = useRef<{ eggId: string; kind: string } | null>(null);
 
   const say = useCallback((text: string) => setNotice({ id: Date.now(), text }), []);
@@ -122,17 +126,32 @@ export function ClutchProvider({ children }: PropsWithChildren) {
           eggId: dragonsRef.current.find((d) => d.id === active.dragonId)?.eggId ?? null,
         }
       : null;
+    const wasRunning = tapRef.current.kind === 'running';
     const r = reduceTap(tapRef.current, { type: 'sync', running }, tapContext());
     tapRef.current = r.state;
     setTap(r.state);
+    // It ended while Clutch was open. iOS sends no event for that, so collect here.
+    if (wasRunning && !running) void collectRef.current();
   }, [tapContext]);
 
-  const collect = useCallback(async () => {
+  const collectOnce = useCallback(async () => {
     const results = await collectFinished();
-    if (results.length) await refresh();
+    // The reward goes first: the nest would send a new, unnamed dragon to Hatch.
     const unseen = await repo.unseenSessions();
     if (unseen.length) router.navigate('/reward');
+    if (results.length) await refresh();
   }, [refresh]);
+
+  /** The end of a session can be noticed twice at once, so collect in turn. */
+  const collect = useCallback(() => {
+    const next = collecting.current.catch(() => {}).then(collectOnce);
+    collecting.current = next;
+    return next;
+  }, [collectOnce]);
+
+  useEffect(() => {
+    collectRef.current = collect;
+  }, [collect]);
 
   // ---------- effects of the tap machine ----------
 
@@ -339,6 +358,7 @@ export function ClutchProvider({ children }: PropsWithChildren) {
     setCurrent,
     completeSetup,
     refresh,
+    showRewards: collect,
     sync: syncNative,
     say,
     clearNotice,

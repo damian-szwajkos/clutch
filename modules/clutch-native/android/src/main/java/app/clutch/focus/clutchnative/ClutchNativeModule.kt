@@ -229,13 +229,27 @@ class ClutchNativeModule : Module() {
       store.confirmSaved(id)
     }
 
-    Function("debugFinishNow") {
+    Function("debugFinish") { outcome: String ->
       if (!BuildConfig.DEBUG) return@Function
       val a = store.active() ?: return@Function
-      store.finish(a, "completed", a.plannedMs)
+      val completed = outcome == "completed"
+      store.finish(a, outcome, if (completed) a.plannedMs else store.elapsedMs(a) ?: a.heartbeatElapsedMs)
       FocusService.stop(context)
-      FocusService.notifyFinished(context, a)
+      if (completed) FocusService.notifyFinished(context, a)
       sendEvent("onSessionFinished", mapOf("id" to a.id))
+    }
+
+    // The service reads the new time in onStartCommand, so `reschedule` is not needed here.
+    Function("debugSkip") { ms: Double, _: Boolean ->
+      val a = if (BuildConfig.DEBUG) store.active() else null
+      if (a != null && store.elapsedMs(a) != null) {
+        val skip = ms.toLong().coerceAtMost(store.remainingMs(a) - 1_000L)
+        if (skip > 0L) {
+          store.start(a.copy(startElapsed = a.startElapsed - skip))
+          runCatching { FocusService.start(context) }
+        }
+      }
+      Unit
     }
   }
 

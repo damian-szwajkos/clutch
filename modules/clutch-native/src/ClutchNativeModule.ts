@@ -6,6 +6,7 @@ import type {
   FinishedSession,
   LaunchableApp,
   NativePermissions,
+  Outcome,
   PermissionKey,
   StartRequest,
 } from './ClutchNative.types';
@@ -36,8 +37,14 @@ declare class ClutchNativeModule extends NativeModule<ClutchNativeEvents> {
   takeFinishedSessions(): FinishedSession[];
   confirmSaved(sessionId: string): void;
 
-  /** Developer builds only: finish the running session now, as completed. */
-  debugFinishNow(): void;
+  /** Developer builds only: end the running session now, with this outcome. */
+  debugFinish(outcome: Outcome): void;
+  /**
+   * Developer builds only: let the running session skip ahead by `ms`, always
+   * leaving a second so it ends the normal way. `reschedule` also moves the
+   * iOS block's end to the new time; Android always follows.
+   */
+  debugSkip(ms: number, reschedule: boolean): void;
 }
 
 export default requireNativeModule<ClutchNativeModule>('ClutchNative');

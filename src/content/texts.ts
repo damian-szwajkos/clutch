@@ -14,6 +14,8 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export const fmtXp = (n: number) => n.toLocaleString('en-US');
 
+const onOff = (on: boolean) => (on ? 'on' : 'off');
+
 export const t = {
   appName: 'Clutch',
 
@@ -77,7 +79,7 @@ export const t = {
     noDragonsBody: ios
       ? 'Press Scan the egg and hold your iPhone to an egg sticker to connect it.'
       : 'Tap your phone on an egg sticker to connect it.',
-    devButton: 'Developer',
+    devButton: 'Test panel',
   },
 
   start: {
@@ -108,8 +110,9 @@ export const t = {
     endButton: 'End now',
     keepGoing: 'Keep going',
     blockingOff: 'Blocking is off. Turn the permission back on in Setup; the timer goes on.',
-    devSkipAhead: 'Skip ahead two sessions',
-    devSkipEnd: 'Skip to the end',
+    devSpeed: (n: number) => `Speed ${n}×`,
+    devSkipEnd: 'To the end',
+    devPanel: 'Panel',
     runningNoticeTitle: (who: string) => `${who} is focusing`,
     runningNoticeBody: 'Tap to see the timer.',
     finishNoticeTitle: (minutes: number) => `${minutes} minutes, done`,
@@ -273,18 +276,46 @@ export const t = {
     later: 'Skip for now',
   },
 
+  /** Test panel, developer builds only. */
   dev: {
-    title: 'Developer',
-    write: (kind: string) => `Write a ${kind} egg`,
+    title: 'Test panel',
+    close: 'Close',
+    session: 'Session',
+    notRunning: 'No session is running. The speed also counts for the next one.',
+    running: (name: string, m: number, s: number) => `${name}: ${m} min ${s} s left`,
+    speed: 'Speed while Clutch is open',
+    skip: 'Skip ahead',
+    minutes: (n: number) => `${n} min`,
+    leaveSeconds: (n: number) => `Leave only ${n} seconds`,
+    leaveSecondsHint: 'Then lock the phone, to check the notification and that the apps open again.',
+    endAs: 'End now as',
+    outcomes: { completed: 'Completed', ended_early: 'Ended early', interrupted: 'Stopped by a restart' },
+    start: (name: string) => `Start a session: ${name}`,
+    dragon: 'Dragon',
+    noDragon: 'No dragon yet. Fake a new egg below.',
+    dragonNow: (stage: string, level: number, xp: number) => `${stage}, level ${level}, ${fmtXp(xp)} XP`,
+    afterSession: 'End the session first to change XP.',
+    jump: 'Jump to a stage and see it happen',
+    backToEgg: 'Back to a fresh egg',
+    boost: 'Add XP',
+    forceSex: 'Next hatch',
+    sex: { m: 'Boy', f: 'Girl', random: 'Random' },
+    eggs: 'Eggs',
+    write: (kind: string) => `Write a sticker: ${kind}`,
     writePrompt: 'Hold a sticker to the phone.',
     written: (payload: string, bytes: number) => `Written: ${payload} (${bytes} bytes)`,
     tooBig: (bytes: number) => `Too big for an NTAG213: ${bytes} bytes`,
     fakeTap: (name: string) => `Fake tap: ${name}`,
-    fakeNewEgg: 'Fake tap: a new egg',
-    forceSex: 'Next hatch',
-    addXp: (n: number) => `+${n} XP to the nest dragon`,
+    fakeNewEgg: (kind: string) => `Fake a new egg: ${kind}`,
+    data: 'App',
+    perms: (nfc: boolean, blocking: boolean, notifications: boolean) =>
+      `NFC ${onOff(nfc)}, blocking ${onOff(blocking)}, notifications ${onOff(notifications)}`,
+    openSetup: 'Open Setup',
+    samples: 'Add a sample dragon of each stage',
     reset: 'Delete all data',
-    native: 'Native check',
+    resetTitle: 'Delete all data?',
+    resetBody: 'Every dragon, session and setting on this phone goes. There is no undo.',
+    resetDone: 'All data deleted.',
   },
 } as const;
 

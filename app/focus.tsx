@@ -1,4 +1,4 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler, Image, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,8 @@ import { t } from '@/content/texts';
 import { xpForSession } from '@/domain/progress';
 import { focusBlocks } from '@/domain/rules';
 import { canConfirmEnd } from '@/domain/session';
-import { devAddMinutes } from '@/session/dev';
+import { nextTestSpeed } from '@/domain/devtools';
+import { setTestSpeed, useTestSpeed } from '@/session/dev';
 import { useClutch } from '@/state/ClutchProvider';
 import { colors, space } from '@/theme';
 import { PixelBox } from '@/ui/PixelBox';
@@ -22,9 +23,10 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 /** A quiet night: dark sky, pale text and the dragon, nothing else. */
 export default function Focus() {
-  const { tap, dragons, dispatch, sync, scan, refresh } = useClutch();
+  const { tap, dragons, dispatch, sync, scan } = useClutch();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const speed = useTestSpeed();
   const [now, setNow] = useState(Date.now());
   const [session, setSession] = useState<ActiveSession | null>(() => ClutchNative.getActiveSession());
   const [blockingOff, setBlockingOff] = useState(false);
@@ -59,7 +61,8 @@ export default function Focus() {
   const dragon = dragons.find((d) => d.id === dragonId);
   if (!dragon || !session) return <View style={styles.fill} />;
 
-  const endsAt = session.endsAt;
+  // The tap state is synced more often than `session` when the test speed is on.
+  const endsAt = tap.kind === 'running' ? tap.endsAt : session.endsAt;
   const left = Math.max(0, endsAt - now);
   const elapsed = Math.max(0, session.plannedMinutes * 60_000 - left);
   const blocks = focusBlocks(session.plannedMinutes);
@@ -113,16 +116,15 @@ export default function Focus() {
         {Platform.OS === 'ios' ? <PixelButton variant="focus" small label={t.tap.scanButton} onPress={scan} /> : null}
         {__DEV__ ? (
           <View style={styles.devRow}>
-            {isEgg ? (
-              <PixelButton
-                variant="focus"
-                small
-                style={styles.flex}
-                label={t.focus.devSkipAhead}
-                onPress={() => devAddMinutes(dragon.id, 50).then(refresh)}
-              />
-            ) : null}
-            <PixelButton variant="focus" small style={styles.flex} label={t.focus.devSkipEnd} onPress={() => ClutchNative.debugFinishNow()} />
+            <PixelButton
+              variant="focus"
+              small
+              style={styles.flex}
+              label={t.focus.devSpeed(speed)}
+              onPress={() => setTestSpeed(nextTestSpeed(speed))}
+            />
+            <PixelButton variant="focus" small style={styles.flex} label={t.focus.devSkipEnd} onPress={() => ClutchNative.debugFinish('completed')} />
+            <PixelButton variant="focus" small style={styles.flex} label={t.focus.devPanel} onPress={() => router.push('/dev')} />
           </View>
         ) : null}
       </View>
