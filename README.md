@@ -18,7 +18,9 @@ Rules for working on the code are in `CLAUDE.md`; ideas that are not built yet a
 | Statistics, worked out from the sessions (pure, tested) | `src/domain/stats.ts` |
 | Prepared for accounts: the only fields that may leave the phone. Nothing is sent yet | `src/domain/sync.ts`, `src/account/` |
 | Screens (expo-router) | `app/` |
-| Pixel UI kit | `src/ui/` |
+| Look: colours, fonts, sizes | `src/theme.ts` |
+| Buttons, tiles, bars and the timer ring | `src/ui/` |
+| Dragon names and the default name (pure, tested) | `src/domain/naming.ts` |
 | Native layer, same API on both platforms | `modules/clutch-native/` |
 | iOS: Screen Time blocking, Core NFC, local notification | `modules/clutch-native/ios/` |
 | iOS Screen Time extensions (end on time, block again after a pause, shield screen) | `targets/` |
@@ -167,6 +169,15 @@ Android, after building:
 9. Turn off usage access mid-session: the timer goes on and the Focus screen says
    blocking is off.
 10. Tap with the screen locked: nothing happens.
+
+Look and names, iPhone first, then Android:
+
+1. Open every tab, start a session and open "Pause or end?": nothing is cut off, also
+   with a larger text size in the phone's settings.
+2. Test panel → jump to Sootling, tap the name field: the field and **Say hello** stay
+   above the keyboard. Leave it empty: the dragon is called Ember (or Ember 2).
+3. Dragons → tap the dragon → change the name, then empty it: the default name is back.
+4. Open a blocked app during a session: the block screen is teal with an orange button.
 
 Backup, iPhone first, then Android:
 

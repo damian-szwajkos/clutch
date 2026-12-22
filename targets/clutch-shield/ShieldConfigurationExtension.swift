@@ -4,8 +4,8 @@ import UIKit
 
 /// "Toast is sitting on this app". The primary button closes the blocked app.
 class ShieldConfigurationExtension: ShieldConfigurationDataSource {
-  private let ink = UIColor(red: 0x17 / 255, green: 0x20 / 255, blue: 0x3a / 255, alpha: 1)
-  private let tealDark = UIColor(red: 0x0d / 255, green: 0x5a / 255, blue: 0x60 / 255, alpha: 1)
+  private let ink = UIColor(red: 0x0c / 255, green: 0x2f / 255, blue: 0x33 / 255, alpha: 1)
+  private let teal = UIColor(red: 0x0b / 255, green: 0x6f / 255, blue: 0x66 / 255, alpha: 1)
   private let orange = UIColor(red: 0xff / 255, green: 0x7a / 255, blue: 0x1f / 255, alpha: 1)
 
   override func configuration(shielding application: Application) -> ShieldConfiguration {
@@ -32,7 +32,7 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     let icon = active?.spritePath.flatMap { UIImage(contentsOfFile: $0) }
     return ShieldConfiguration(
       backgroundBlurStyle: nil,
-      backgroundColor: tealDark,
+      backgroundColor: teal,
       icon: icon,
       title: ShieldConfiguration.Label(text: title, color: .white),
       subtitle: ShieldConfiguration.Label(text: body, color: .white),

@@ -3,7 +3,7 @@ import { levelForXp, stageForLevel, cracksForXp } from './progress';
 import {
   celebrationFor,
   eggProgress,
-  focusBlocks,
+  minutesToNextLevel,
   HATCH_XP,
   levelProgress,
   minutesToNextStage,
@@ -84,11 +84,10 @@ describe('egg tag', () => {
 });
 
 describe('screens helpers', () => {
-  it('focus blocks: per minute, per 2 for 50, per 5 for 90', () => {
-    expect(focusBlocks(15)).toEqual({ count: 15, minutesPerBlock: 1 });
-    expect(focusBlocks(25)).toEqual({ count: 25, minutesPerBlock: 1 });
-    expect(focusBlocks(50)).toEqual({ count: 25, minutesPerBlock: 2 });
-    expect(focusBlocks(90)).toEqual({ count: 18, minutesPerBlock: 5 });
+  it('counts the minutes to the next level', () => {
+    expect(minutesToNextLevel(0)).toBe(10);
+    expect(minutesToNextLevel(300)).toBe(30);
+    expect(minutesToNextLevel(295)).toBe(1);
   });
 
   it('egg progress and cracks', () => {

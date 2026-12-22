@@ -7,10 +7,10 @@ import { blockListApps } from '@/db/repo';
 import { DEFAULT_BLOCK_LIST_ID } from '@/db/schema';
 import { useClutch } from '@/state/ClutchProvider';
 import { colors, space } from '@/theme';
-import { PixelBox } from '@/ui/PixelBox';
-import { PixelButton } from '@/ui/PixelButton';
+import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { T } from '@/ui/Text';
+import { Tile } from '@/ui/Tile';
 
 type StepKey = keyof typeof t.setup.steps;
 type Step = { key: StepKey; done: boolean; act: () => void | Promise<void> };
@@ -72,15 +72,15 @@ export default function Setup() {
 
   return (
     <Screen scroll>
-      <T variant="pixel44" accessibilityRole="header">
+      <T variant="title" accessibilityRole="header">
         {t.setup.title}
       </T>
       <T>{t.setup.intro}</T>
       {steps.map((s, i) => (
-        <PixelBox key={s.key} background={s.done ? colors.white : colors.white} style={styles.step}>
+        <Tile key={s.key}>
           <View style={styles.row}>
             <View style={[styles.check, s.done && styles.checkDone]} accessibilityLabel={s.done ? 'done' : 'to do'}>
-              <T variant="pixel29">{s.done ? '\u2713' : String(i + 1)}</T>
+              <T variant="heading" style={s.done && styles.onTeal}>{s.done ? '\u2713' : String(i + 1)}</T>
             </View>
             <View style={styles.flex}>
               <T variant="textBold">{t.setup.steps[s.key].title}</T>
@@ -88,26 +88,26 @@ export default function Setup() {
             </View>
           </View>
           {!s.done || s.key === 'apps' ? (
-            <PixelButton
+            <Button
               small
-              variant={s.done ? 'quiet' : 'primary'}
+              variant={s.done ? 'light' : 'primary'}
               label={s.key === 'apps' ? t.blockList.title : t.setup.allow}
               onPress={s.act}
             />
           ) : null}
-        </PixelBox>
+        </Tile>
       ))}
       <T variant="small">{t.setup.awake}</T>
-      <PixelButton label={t.setup.finish} onPress={completeSetup} disabled={!allDone} />
-      {!allDone ? <PixelButton small variant="quiet" label={t.setup.later} onPress={completeSetup} /> : null}
+      <Button label={t.setup.finish} onPress={completeSetup} disabled={!allDone} />
+      {!allDone ? <Button small variant="quiet" label={t.setup.later} onPress={completeSetup} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, gap: 2 },
-  step: { padding: space.m, gap: space.s },
   row: { flexDirection: 'row', gap: space.m, alignItems: 'center' },
-  check: { width: 40, height: 40, borderWidth: 3, borderColor: colors.ink, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.paper },
-  checkDone: { backgroundColor: colors.yellow },
+  check: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
+  checkDone: { backgroundColor: colors.teal },
+  onTeal: { color: colors.white },
 });

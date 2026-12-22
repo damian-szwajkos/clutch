@@ -10,7 +10,6 @@ const ios = Platform.OS === 'ios';
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 const numberWords = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 export const countWord = (n: number) => numberWords[n] ?? String(n);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** 45 min, 2 h, 3 h 20 min */
 export const fmtMinutes = (n: number) => {
@@ -32,6 +31,7 @@ export const t = {
     save: 'Save',
     cancel: 'Cancel',
     done: 'Done',
+    theEgg: 'The egg',
     back: 'Back',
     openSettings: 'Open settings',
     minutes: (n: number) => `${n} min`,
@@ -86,18 +86,22 @@ export const t = {
     noDragonsBody: ios
       ? 'Press Scan the egg and hold your iPhone to an egg sticker to connect it.'
       : 'Tap your phone on an egg sticker to connect it.',
+    toNextLevel: 'To the next level',
+    toHatch: 'Until it hatches',
+    thisWeek: 'This week',
     devButton: 'Test panel',
   },
 
   start: {
-    title: (minutes: number, seconds: number) =>
-      `${minutes} minutes, starting in ${seconds} ${plural(seconds, 'second', 'seconds')}`,
-    lengthXp: (minutes: number) => `${fmtXp(minutes * 10)} XP`,
-    blockList: 'Block list',
+    title: (who: string, minutes: number) => `${who} is ready\nfor ${minutes} minutes`,
+    startsIn: (seconds: number) => `Starting in ${seconds} ${plural(seconds, 'second', 'seconds')}`,
+    minutesShort: 'min',
+    earn: 'You earn',
+    earnValue: (minutes: number) => `${fmtXp(minutes * 10)} XP`,
+    blockList: 'Blocked',
     blockListValue: (name: string, count: number) => `${name}, ${count} ${plural(count, 'app', 'apps')}`,
-    stillGetsThrough: 'Still gets through',
+    stillGetsThrough: 'Still open',
     stillGetsThroughValue: ios ? 'Calls, apps you didn\u2019t pick' : 'Calls, Messages, Settings',
-    note: 'The tap did it all. Change the length now, or just put the phone down.',
     startNow: 'Start now',
     cancel: 'Cancel',
     failed: 'The session couldn\u2019t start. Check the permissions in Setup.',
@@ -106,10 +110,11 @@ export const t = {
   focus: {
     titleEgg: 'Keeping the egg warm',
     titleDragon: (name: string) => `${name} is training`,
-    soFar: (xp: number, minutesPerBlock: number) =>
-      `${fmtXp(xp)} XP so far. One block is ${minutesPerBlock === 1 ? 'one minute' : `${minutesPerBlock} minutes`}.`,
-    needToStop: ios ? 'Need to pause or stop? Scan the egg.' : 'Need to pause or stop? Tap the egg.',
+    soFar: (xp: number) => `${fmtXp(xp)} XP so far`,
+    scanToStop: 'Scan to pause or stop',
+    needToStop: 'Need to pause or stop? Tap the egg.',
     endTitle: 'Pause or end?',
+    pauseBody: 'A pause opens your apps.',
     endBody: 'If you end, you keep the XP for every full minute.',
     pauseButton: (minutes: number) => `Pause, ${minutes} min left`,
     pauseUsed: 'The 10 minutes of pause for this session are used up.',
@@ -157,8 +162,8 @@ export const t = {
     title: 'It hatched!',
     body: (sex: Sex, minutes: number) =>
       `Level 5, and it\u2019s a ${sex === 'm' ? 'boy' : 'girl'}. You kept the egg warm for ${minutes} minutes.`,
-    nameLabel: 'Name your dragon',
-    namePlaceholder: 'Toast',
+    nameLabel: 'Name your dragon, if you like',
+    nameHint: (sex: Sex, fallback: string) => `Leave it empty to call ${pronoun(sex, 'object')} ${fallback}. You can change it later.`,
     note: ios
       ? 'Scanning the egg on your keys now wakes this dragon.'
       : 'The egg on your keys now wakes this dragon.',
@@ -188,7 +193,6 @@ export const t = {
     empty: 'Nothing to count yet',
     emptyBody: 'Finish a session and it shows up here.',
     all: 'All dragons',
-    week: 'Focus by day',
     thisWeek: 'This week',
     lastWeek: 'Last week',
     days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
@@ -196,8 +200,11 @@ export const t = {
     earlier: 'Earlier week',
     later: 'Later week',
     hours: 'Time of day',
-    bestHour: (from: number) => `Your best hour is ${from}:00 to ${from + 1}:00.`,
-    noHours: 'No full focus minute yet.',
+    bestHour: 'Best hour',
+    bestHourValue: (from: number) => `${from} to ${from + 1}`,
+    finished: 'Finished',
+    finishedValue: (done: number, all: number) => `${done} of ${all}`,
+    noHours: 'None yet',
     hoursNote: 'Each bar is one hour, by when a session started.',
     sessions: 'Sessions',
     outcomes: { completed: 'Finished', ended_early: 'Stopped early', interrupted: 'Stopped by the phone' },
@@ -217,8 +224,8 @@ export const t = {
     level: (n: number) => `Level ${n}`,
     unnamedEgg: (kind: string) => `${kind} egg`,
     help: ios
-      ? 'Scan an egg to wake its dragon. Tap a dragon here to set its usual session.'
-      : 'Tap an egg to wake its dragon. Tap a dragon here to set its usual session.',
+      ? 'Scan an egg to wake its dragon. Tap a dragon here to rename it or set its usual session.'
+      : 'Tap an egg to wake its dragon. Tap a dragon here to rename it or set its usual session.',
     another: 'Got another egg?',
     anotherBody: 'Connect it and start warming it.',
     connect: 'Connect an egg',
@@ -273,6 +280,7 @@ export const t = {
     types: { anything: 'Anything', work: 'Work', study: 'Study', reading: 'Reading', chores: 'Chores' },
     usualLength: 'Usual length',
     name: 'Name',
+    nameHint: (fallback: string) => `Leave it empty for the default name, ${fallback}.`,
     blockList: 'Block list',
     sameAsDefault: 'Same as default',
     ownList: (count: number) => `Own list, ${count} ${plural(count, 'app', 'apps')}`,
@@ -367,9 +375,3 @@ export const t = {
     resetDone: 'All data deleted.',
   },
 } as const;
-
-/** "Toast", or "The egg" before hatching. */
-export const displayName = (d: { name: string | null; sex: Sex | null }) => d.name ?? 'The egg';
-
-/** "he / she / it", capitalised for the start of a sentence. */
-export const Pronoun = (sex: Sex | null) => cap(pronoun(sex));

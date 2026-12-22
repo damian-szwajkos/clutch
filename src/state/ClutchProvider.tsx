@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { AppState, Platform } from 'react-native';
 import ClutchNative from 'clutch-native';
-import { KIND_IDS } from '@/content/dragons';
+import { KIND_IDS, whoOf } from '@/content/dragons';
 import { t } from '@/content/texts';
 import * as repo from '@/db/repo';
 import type { Dragon } from '@/db/repo';
@@ -217,7 +217,7 @@ export function ClutchProvider({ children }: PropsWithChildren) {
         case 'busy': {
           const d = dragonsRef.current.find((x) => x.id === effect.dragonId);
           const minutes = Math.max(1, Math.ceil((effect.endsAt - Date.now()) / 60_000));
-          say(t.tap.busy(d?.name ?? 'The egg', minutes));
+          say(t.tap.busy(d ? whoOf(d) : t.common.theEgg, minutes));
           return;
         }
       }

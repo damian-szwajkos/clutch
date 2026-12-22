@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { eggIcon, kindOf } from '@/content/dragons';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { labelOf, lookSprite } from '@/content/dragons';
 import { fmtMinutes, t } from '@/content/texts';
 import { statSessions } from '@/db/repo';
 import { isHatched } from '@/domain/rules';
@@ -10,12 +10,12 @@ import { dayToDate, localDay, minutesByDragon, totals, weekMinutes, weekStart, t
 import { useClutch } from '@/state/ClutchProvider';
 import { colors, space } from '@/theme';
 import { Bars } from '@/ui/Bars';
-import { PixelBox } from '@/ui/PixelBox';
-import { PixelButton } from '@/ui/PixelButton';
-import { XpBar } from '@/ui/ProgressBlocks';
+import { Choice } from '@/ui/Choice';
+import { ProgressBar } from '@/ui/Progress';
 import { Screen } from '@/ui/Screen';
 import { Sprite } from '@/ui/Sprite';
 import { T } from '@/ui/Text';
+import { Tile } from '@/ui/Tile';
 
 const fmtDay = (day: number) => dayToDate(day).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
@@ -53,27 +53,20 @@ export default function Stats() {
   const week = weekMinutes(sessions, monday);
   const weekBefore = sum(weekMinutes(sessions, monday - WEEK));
   const weekName = weeksBack === 0 ? t.stats.thisWeek : weeksBack === 1 ? t.stats.lastWeek : `${fmtDay(monday)} \u2013 ${fmtDay(monday + 6)}`;
-  const nameOf = (d: (typeof dragons)[number]) => d.name ?? t.dragons.unnamedEgg(kindOf(d.kind).name);
   const ranked = [...dragons].sort((a, b) => (perDragon.get(b.id) ?? 0) - (perDragon.get(a.id) ?? 0));
   const mostFocus = Math.max(1, ...perDragon.values());
 
   return (
     <Screen scroll edges={['top']}>
-      <T variant="pixel44" accessibilityRole="header">
+      <T variant="title" accessibilityRole="header" style={styles.title}>
         {t.stats.title}
       </T>
 
       {dragons.length > 1 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filter} contentContainerStyle={styles.filterRow}>
-          <PixelButton small variant={dragonId ? 'quiet' : 'primary'} label={t.stats.all} onPress={() => setPicked(null)} />
+          <Choice label={t.stats.all} selected={!dragonId} onPress={() => setPicked(null)} />
           {dragons.map((d) => (
-            <PixelButton
-              key={d.id}
-              small
-              variant={d.id === dragonId ? 'primary' : 'quiet'}
-              label={nameOf(d)}
-              onPress={() => setPicked(d.id)}
-            />
+            <Choice key={d.id} label={labelOf(d)} selected={d.id === dragonId} onPress={() => setPicked(d.id)} />
           ))}
         </ScrollView>
       ) : null}
@@ -84,41 +77,49 @@ export default function Stats() {
         </Card>
       ) : (
         <>
-          <Card title={t.stats.week}>
+          <Tile background={colors.teal} style={styles.week}>
             <View style={styles.weekRow}>
-              <PixelButton
-                small
-                variant="quiet"
-                label="<"
-                accessibilityLabel={t.stats.earlier}
+              <View style={styles.flex}>
+                <T variant="label" style={styles.white}>
+                  {weekName}
+                </T>
+                <T variant="title" style={styles.white}>
+                  {fmtMinutes(sum(week))}
+                </T>
+              </View>
+              <Arrow
+                sign="‹"
+                label={t.stats.earlier}
                 disabled={sums.firstWeek === null || monday <= sums.firstWeek}
                 onPress={() => setWeeksBack((n) => n + 1)}
               />
-              <View style={styles.weekText}>
-                <T variant="label">{weekName}</T>
-                <T variant="pixel34">{fmtMinutes(sum(week))}</T>
-              </View>
-              <PixelButton
-                small
-                variant="quiet"
-                label=">"
-                accessibilityLabel={t.stats.later}
-                disabled={weeksBack === 0}
-                onPress={() => setWeeksBack((n) => n - 1)}
-              />
+              <Arrow sign="›" label={t.stats.later} disabled={weeksBack === 0} onPress={() => setWeeksBack((n) => n - 1)} />
             </View>
             <Bars
+              onDark
               values={week}
               labels={t.stats.days}
               showValues
               highlight={monday === thisWeek ? today - monday : null}
               accessibilityLabel={week.map((m, i) => `${t.stats.days[i]} ${fmtMinutes(m)}`).join(', ')}
             />
-            <T variant="small">{t.stats.weekBefore(fmtMinutes(weekBefore))}</T>
-          </Card>
+            <T variant="small" style={styles.white}>
+              {t.stats.weekBefore(fmtMinutes(weekBefore))}
+            </T>
+          </Tile>
+
+          <View style={styles.pair}>
+            <Tile background={colors.apricot} style={styles.fact} accessible>
+              <T variant="label">{t.stats.bestHour}</T>
+              <T variant="heading">{sums.bestHour === null ? t.stats.noHours : t.stats.bestHourValue(sums.bestHour)}</T>
+            </Tile>
+            <Tile background={colors.sky} style={styles.fact} accessible>
+              <T variant="label">{t.stats.finished}</T>
+              <T variant="heading">{t.stats.finishedValue(sums.outcomes.completed, sums.sessions)}</T>
+            </Tile>
+          </View>
 
           <Card title={t.stats.hours}>
-            <T>{sums.bestHour === null ? t.stats.noHours : t.stats.bestHour(sums.bestHour)}</T>
             <Bars
               values={sums.hours}
               labels={sums.hours.map((_, h) => (h % 6 === 0 ? `${h}:00` : ''))}
@@ -128,7 +129,28 @@ export default function Stats() {
             />
             <T variant="small">{t.stats.hoursNote}</T>
           </Card>
+        </>
+      )}
 
+      {dragonId || !dragons.length ? null : (
+        <Card title={t.stats.dragons}>
+          {ranked.map((d) => (
+            <View key={d.id} style={styles.dragon}>
+              <View style={styles.dragonArt}>
+                <Sprite sprite={lookSprite(d)} maxWidth={36} maxHeight={34} />
+              </View>
+              <View style={styles.dragonText}>
+                <Line label={labelOf(d)} value={fmtMinutes(perDragon.get(d.id) ?? 0)} />
+                <ProgressBar fraction={(perDragon.get(d.id) ?? 0) / mostFocus} height={8} />
+              </View>
+            </View>
+          ))}
+          <T variant="small">{t.stats.dragonCount(dragons.length, dragons.filter((d) => isHatched(d.xp)).length)}</T>
+        </Card>
+      )}
+
+      {sums.sessions === 0 ? null : (
+        <>
           <Card title={t.stats.sessions}>
             {OUTCOMES.map((o) => (
               <Line key={o} label={t.stats.outcomes[o]} value={String(sums.outcomes[o])} />
@@ -145,33 +167,37 @@ export default function Stats() {
           </Card>
         </>
       )}
-
-      {dragonId || !dragons.length ? null : (
-        <Card title={t.stats.dragons}>
-          <T>{t.stats.dragonCount(dragons.length, dragons.filter((d) => isHatched(d.xp)).length)}</T>
-          {ranked.map((d) => (
-            <View key={d.id} style={styles.dragon}>
-              <Sprite sprite={eggIcon(d.kind)} maxWidth={24} maxHeight={30} />
-              <View style={styles.flex}>
-                <Line label={nameOf(d)} value={fmtMinutes(perDragon.get(d.id) ?? 0)} />
-                <XpBar fraction={(perDragon.get(d.id) ?? 0) / mostFocus} style={styles.dragonBar} />
-              </View>
-            </View>
-          ))}
-        </Card>
-      )}
     </Screen>
+  );
+}
+
+/** Round button on the dark week tile. */
+function Arrow({ sign, label, disabled, onPress }: { sign: string; label: string; disabled: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={4}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      style={({ pressed }) => [styles.arrow, disabled && styles.arrowOff, pressed && styles.arrowPressed]}
+    >
+      <T variant="heading" style={styles.arrowSign}>
+        {sign}
+      </T>
+    </Pressable>
   );
 }
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <PixelBox background={colors.white} style={styles.card}>
-      <T variant="pixel29" accessibilityRole="header">
+    <Tile>
+      <T variant="heading" accessibilityRole="header">
         {title}
       </T>
       {children}
-    </PixelBox>
+    </Tile>
   );
 }
 
@@ -186,12 +212,20 @@ function Line({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  white: { color: colors.white },
+  title: { marginHorizontal: 4, marginBottom: 6 },
   filter: { flexGrow: 0, marginHorizontal: -20 },
   filterRow: { gap: space.s, paddingHorizontal: 20 },
-  card: { padding: space.m, gap: space.s },
+  week: { gap: 14 },
   weekRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-  weekText: { flex: 1, alignItems: 'center' },
+  arrow: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  arrowOff: { opacity: 0.35 },
+  arrowPressed: { opacity: 0.8 },
+  arrowSign: { fontSize: 26, lineHeight: 28 },
+  pair: { flexDirection: 'row', gap: 12 },
+  fact: { flex: 1, gap: 2, paddingVertical: 18 },
   line: { flexDirection: 'row', gap: space.s },
-  dragon: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-  dragonBar: { height: 12, borderWidth: 2, marginTop: 4 },
+  dragon: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  dragonArt: { width: 36, alignItems: 'center' },
+  dragonText: { flex: 1, gap: 4 },
 });

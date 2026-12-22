@@ -1,7 +1,7 @@
 /** What the test panel can do. Never reachable in release builds. */
 import * as Crypto from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
-import { kindOf } from '@/content/dragons';
+import { defaultNameFor } from '@/content/dragons';
 import { resetDragon } from '@/db/dev';
 import { connectEgg, getSetting, listDragons, markSessionsSeen, saveFinishedSession, updateDragon, type Dragon } from '@/db/repo';
 import { planStageJump, type TestSpeed } from '@/domain/devtools';
@@ -68,7 +68,7 @@ export async function devJumpToStage(dragon: Dragon, stage: Stage) {
   }
   await devAddMinutes(dragon.id, jump.quietMinutes, true);
   // Skipping the hatch screen also skips naming.
-  if (!young && !dragon.name) await updateDragon(dragon.id, { name: kindOf(dragon.kind).name });
+  if (!young && !dragon.name) await updateDragon(dragon.id, { name: defaultNameFor(dragon, await listDragons()) });
   await devAddMinutes(dragon.id, jump.shownMinutes);
 }
 
@@ -92,7 +92,7 @@ export async function devAddSamples() {
 
 /**
  * Four weeks of sessions, shared out over all dragons, to fill the statistics.
- * They give XP like real ones. A dragon that hatches on the way gets its kind's name.
+ * They give XP like real ones. A dragon that hatches on the way gets the default name.
  */
 export async function devAddHistory(dragons: readonly Dragon[], now = Date.now()) {
   if (!__DEV__ || !dragons.length) return;
@@ -121,5 +121,7 @@ export async function devAddHistory(dragons: readonly Dragon[], now = Date.now()
     }
   }
   await markSessionsSeen(ids);
-  for (const d of await listDragons()) if (!d.name && isHatched(d.xp)) await updateDragon(d.id, { name: kindOf(d.kind).name });
+  for (const d of await listDragons()) {
+    if (!d.name && isHatched(d.xp)) await updateDragon(d.id, { name: defaultNameFor(d, await listDragons()) });
+  }
 }

@@ -5,7 +5,7 @@
 import { Asset } from 'expo-asset';
 import * as Crypto from 'expo-crypto';
 import ClutchNative, { type FinishedSession, type SessionPlan } from 'clutch-native';
-import { lookSprite } from '@/content/dragons';
+import { dragonName, lookSprite, whoOf } from '@/content/dragons';
 import { t } from '@/content/texts';
 import {
   blockListApps,
@@ -37,14 +37,15 @@ export async function startFocus(dragon: Dragon, minutes: number): Promise<Sessi
     endsAt: startedAt + minutes * 60_000,
   };
   const blockListId = effectiveBlockListId(dragon);
-  const who = dragon.name ?? 'The egg';
+  const who = whoOf(dragon);
+  const name = dragonName(dragon);
   await ClutchNative.startSession({
     session,
     blockListId,
     blockedPackages: await blockListApps(blockListId),
     blockScreen: {
-      title: dragon.name ? t.block.title(dragon.name) : t.block.titleEgg,
-      body: dragon.name ? t.block.body(dragon.name) : t.block.bodyEgg,
+      title: name ? t.block.title(name) : t.block.titleEgg,
+      body: name ? t.block.body(name) : t.block.bodyEgg,
       button: t.block.button,
       spriteUri: await spriteFileUri(dragon),
     },

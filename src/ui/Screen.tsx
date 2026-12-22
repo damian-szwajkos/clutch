@@ -10,11 +10,11 @@ type Props = PropsWithChildren<{
   style?: StyleProp<ViewStyle>;
 }>;
 
-export function Screen({ children, background = colors.paper, scroll, edges = ['top', 'bottom'], style }: Props) {
+export function Screen({ children, background = colors.white, scroll, edges = ['top', 'bottom'], style }: Props) {
   return (
     <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: background }]}>
       {scroll ? (
-        <ScrollView contentContainerStyle={[styles.pad, style]} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={[styles.pad, style]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           {children}
         </ScrollView>
       ) : (
@@ -26,5 +26,5 @@ export function Screen({ children, background = colors.paper, scroll, edges = ['
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  pad: { padding: 20, gap: 16 },
+  pad: { padding: 20, gap: 12 },
 });

@@ -14,11 +14,11 @@ import { STAGE_ORDER } from '@/domain/rules';
 import { writeEgg } from '@/nfc/eggTag';
 import { devAddHistory, devAddMinutes, devAddSamples, devJumpToStage, setTestSpeed, useTestSpeed } from '@/session/dev';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, space } from '@/theme';
-import { PixelBox } from '@/ui/PixelBox';
-import { PixelButton } from '@/ui/PixelButton';
+import { space } from '@/theme';
+import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { T } from '@/ui/Text';
+import { Tile } from '@/ui/Tile';
 
 const SKIP_MINUTES = [1, 5, 10] as const;
 const BOOST_MINUTES = [25, 100, 500] as const;
@@ -120,10 +120,10 @@ export default function Dev() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <T variant="pixel44" accessibilityRole="header">
+        <T variant="title" accessibilityRole="header">
           {t.dev.title}
         </T>
-        <PixelButton small variant="quiet" label={t.dev.close} onPress={close} />
+        <Button small variant="quiet" label={t.dev.close} onPress={close} />
       </View>
 
       <Section title={t.dev.session}>
@@ -136,7 +136,7 @@ export default function Dev() {
           <T variant="small">{t.dev.paused(Math.ceil((running.pausedUntil - now) / 1000))}</T>
         ) : null}
         {running && runningDragon ? (
-          <PixelButton
+          <Button
             small
             label={t.dev.tapEgg}
             onPress={() => {
@@ -148,11 +148,11 @@ export default function Dev() {
         <T variant="label">{t.dev.speed}</T>
         <View style={styles.row}>
           {TEST_SPEEDS.map((s) => (
-            <PixelButton
+            <Button
               key={s}
               small
               style={styles.flex}
-              variant={speed === s ? 'primary' : 'quiet'}
+              variant={speed === s ? 'primary' : 'light'}
               label={`${s}×`}
               onPress={() => setTestSpeed(s)}
             />
@@ -163,12 +163,12 @@ export default function Dev() {
             <T variant="label">{t.dev.skip}</T>
             <View style={styles.row}>
               {SKIP_MINUTES.map((m) => (
-                <PixelButton key={m} small variant="quiet" style={styles.flex} label={t.dev.minutes(m)} onPress={() => skip(m * 60_000)} />
+                <Button key={m} small variant="light" style={styles.flex} label={t.dev.minutes(m)} onPress={() => skip(m * 60_000)} />
               ))}
             </View>
-            <PixelButton
+            <Button
               small
-              variant="quiet"
+              variant="light"
               disabled={secondsLeft <= LAST_SECONDS}
               label={t.dev.leaveSeconds(LAST_SECONDS)}
               onPress={() => {
@@ -179,10 +179,10 @@ export default function Dev() {
             <T variant="small">{t.dev.leaveSecondsHint}</T>
             <T variant="label">{t.dev.endAs}</T>
             {OUTCOMES.map((o) => (
-              <PixelButton
+              <Button
                 key={o}
                 small
-                variant="quiet"
+                variant="light"
                 label={t.dev.outcomes[o]}
                 onPress={() => {
                   close();
@@ -192,7 +192,7 @@ export default function Dev() {
             ))}
           </>
         ) : current ? (
-          <PixelButton
+          <Button
             small
             label={t.dev.start(nameOf(current))}
             onPress={() => {
@@ -207,10 +207,10 @@ export default function Dev() {
         {dragons.length > 1 ? (
           <View style={styles.wrap}>
             {dragons.map((d) => (
-              <PixelButton
+              <Button
                 key={d.id}
                 small
-                variant={d.id === current?.id ? 'primary' : 'quiet'}
+                variant={d.id === current?.id ? 'primary' : 'light'}
                 label={nameOf(d)}
                 onPress={() => setCurrent(d.id)}
               />
@@ -226,10 +226,10 @@ export default function Dev() {
               <>
                 <T variant="label">{t.dev.jump}</T>
                 {STAGE_ORDER.map((stage) => (
-                  <PixelButton
+                  <Button
                     key={stage}
                     small
-                    variant="quiet"
+                    variant="light"
                     disabled={busy}
                     label={stage === 'egg' ? t.dev.backToEgg : STAGE_NAMES[stage]}
                     onPress={() => grow(() => devJumpToStage(current, stage))}
@@ -238,10 +238,10 @@ export default function Dev() {
                 <T variant="label">{t.dev.boost}</T>
                 <View style={styles.row}>
                   {BOOST_MINUTES.map((m) => (
-                    <PixelButton
+                    <Button
                       key={m}
                       small
-                      variant="quiet"
+                      variant="light"
                       disabled={busy}
                       style={styles.flex}
                       label={`+${m * 10}`}
@@ -258,10 +258,10 @@ export default function Dev() {
         <T variant="label">{t.dev.forceSex}</T>
         <View style={styles.row}>
           {(['m', 'f', null] as const).map((v) => (
-            <PixelButton
+            <Button
               key={String(v)}
               small
-              variant={forced === v ? 'primary' : 'quiet'}
+              variant={forced === v ? 'primary' : 'light'}
               style={styles.flex}
               label={v === null ? t.dev.sex.random : t.dev.sex[v]}
               onPress={() => setSex(v)}
@@ -272,10 +272,10 @@ export default function Dev() {
 
       <Section title={t.dev.eggs}>
         {dragons.map((d) => (
-          <PixelButton
+          <Button
             key={d.id}
             small
-            variant="quiet"
+            variant="light"
             label={t.dev.fakeTap(nameOf(d))}
             onPress={() => {
               close();
@@ -284,10 +284,10 @@ export default function Dev() {
           />
         ))}
         {KINDS.map((k) => (
-          <PixelButton
+          <Button
             key={k.id}
             small
-            variant="quiet"
+            variant="light"
             label={t.dev.fakeNewEgg(k.name)}
             onPress={() => {
               close();
@@ -296,7 +296,7 @@ export default function Dev() {
           />
         ))}
         {KINDS.map((k) => (
-          <PixelButton key={k.id} small variant={k.ships ? 'primary' : 'quiet'} label={t.dev.write(k.name)} onPress={() => write(k.id)} />
+          <Button key={k.id} small variant={k.ships ? 'primary' : 'light'} label={t.dev.write(k.name)} onPress={() => write(k.id)} />
         ))}
         <T variant="small">{log}</T>
       </Section>
@@ -311,18 +311,18 @@ export default function Dev() {
             )}
           </T>
         ) : null}
-        <PixelButton small variant="quiet" label={t.dev.openSetup} onPress={() => router.push('/setup')} />
-        <PixelButton small variant="quiet" disabled={busy || !!running} label={t.dev.samples} onPress={() => run(devAddSamples)} />
-        <PixelButton
+        <Button small variant="light" label={t.dev.openSetup} onPress={() => router.push('/setup')} />
+        <Button small variant="light" disabled={busy || !!running} label={t.dev.samples} onPress={() => run(devAddSamples)} />
+        <Button
           small
-          variant="quiet"
+          variant="light"
           disabled={busy || !!running || !dragons.length}
           label={t.dev.history}
           onPress={() => run(() => devAddHistory(dragons))}
         />
         <T variant="small">{t.dev.historyHint}</T>
         {unsent ? <T variant="small">{t.dev.account(unsent.dragons, unsent.sessions)}</T> : null}
-        <PixelButton small variant="quiet" disabled={busy || !!running} label={t.dev.reset} onPress={confirmDelete} />
+        <Button small variant="light" disabled={busy || !!running} label={t.dev.reset} onPress={confirmDelete} />
       </Section>
     </Screen>
   );
@@ -330,19 +330,19 @@ export default function Dev() {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <PixelBox background={colors.white} style={styles.box}>
-      <T variant="pixel29" accessibilityRole="header">
+    <Tile style={styles.box}>
+      <T variant="heading" accessibilityRole="header">
         {title}
       </T>
       {children}
-    </PixelBox>
+    </Tile>
   );
 }
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  box: { padding: space.m, gap: space.s },
+  box: { gap: space.s },
   row: { flexDirection: 'row', gap: space.s },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  flex: { flex: 1 },
+  flex: { flex: 1, paddingHorizontal: 8 },
 });

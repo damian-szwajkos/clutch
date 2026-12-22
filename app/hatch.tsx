@@ -1,74 +1,85 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { hatchingSprite } from '@/content/dragons';
+import { defaultNameFor, hatchingSprite, kindOf, nameFromInput } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { updateDragon } from '@/db/repo';
+import { NAME_MAX_LENGTH } from '@/domain/naming';
 import { HATCH_XP } from '@/domain/rules';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, fonts, space } from '@/theme';
-import { PixelBox } from '@/ui/PixelBox';
-import { PixelButton } from '@/ui/PixelButton';
+import { colors, space } from '@/theme';
+import { Button } from '@/ui/Button';
+import { Confetti } from '@/ui/Confetti';
+import { Field } from '@/ui/Field';
 import { Sprite } from '@/ui/Sprite';
 import { T } from '@/ui/Text';
 
-/** Level 5. The surprise is said in words, because babies look the same. */
+/**
+ * Level 5. The surprise is said in words, because babies look the same.
+ * A name is optional: without one the dragon gets the default name.
+ */
 export default function Hatch() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { dragons, refresh } = useClutch();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // The keyboard leaves less room, so the egg follows the space it gets.
+  const [room, setRoom] = useState(0);
   const dragon = dragons.find((d) => d.id === id);
   const [name, setName] = useState('');
+  const saving = useRef(false);
 
   if (!dragon || !dragon.sex) return <View style={styles.fill} />;
 
   const save = async () => {
-    const clean = name.trim();
-    if (!clean) return;
-    await updateDragon(dragon.id, { name: clean });
-    await refresh();
-    router.replace('/');
+    if (saving.current) return;
+    saving.current = true;
+    try {
+      await updateDragon(dragon.id, { name: nameFromInput(name, dragon, dragons) });
+      await refresh();
+      router.replace('/');
+    } finally {
+      saving.current = false;
+    }
   };
 
   return (
-    <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[styles.top, { paddingTop: insets.top + space.l }]}>
-        <Sprite sprite={hatchingSprite(dragon.kind)} maxHeight={240} maxWidth={260} bob />
+    <KeyboardAvoidingView style={[styles.fill, { backgroundColor: kindOf(dragon.kind).tile }]} behavior="padding">
+      <Confetti />
+      <View style={[styles.art, { marginTop: insets.top }]} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
+        {room > 40 ? <Sprite sprite={hatchingSprite(dragon.kind)} scale={20} maxHeight={room - space.m} maxWidth={width * 0.84} bob /> : null}
       </View>
-      <View style={styles.ground} />
-      <View style={[styles.body, { paddingBottom: insets.bottom + space.m }]}>
-        <T variant="pixel44">{t.hatch.title}</T>
-        <T>{t.hatch.body(dragon.sex, HATCH_XP / 10)}</T>
-        <T variant="label">{t.hatch.nameLabel}</T>
-        <PixelBox style={styles.inputBox}>
-          <TextInput
+      <View style={[styles.body, { paddingBottom: insets.bottom + space.s }]}>
+        <T variant="hero" accessibilityRole="header">
+          {t.hatch.title}
+        </T>
+        <T variant="textBold">{t.hatch.body(dragon.sex, HATCH_XP / 10)}</T>
+        <View style={styles.name}>
+          <T variant="textBold">{t.hatch.nameLabel}</T>
+          <Field
             value={name}
             onChangeText={setName}
-            placeholder={t.hatch.namePlaceholder}
-            placeholderTextColor={colors.grey}
-            style={styles.input}
-            maxLength={20}
-            autoFocus
-            returnKeyType="done"
+            placeholder={defaultNameFor(dragon, dragons)}
+            maxLength={NAME_MAX_LENGTH}
+            background={colors.white}
             onSubmitEditing={save}
             accessibilityLabel={t.hatch.nameLabel}
           />
-        </PixelBox>
-        <T variant="small">{t.hatch.note}</T>
-        <View style={styles.fillSpace} />
-        <PixelButton label={t.hatch.sayHello} onPress={save} disabled={!name.trim()} />
+          <T variant="small" style={styles.hint}>
+            {t.hatch.nameHint(dragon.sex, defaultNameFor(dragon, dragons))}
+          </T>
+        </View>
+        <Button variant="dark" label={t.hatch.sayHello} onPress={save} />
       </View>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.paper },
-  fillSpace: { flex: 1 },
-  top: { backgroundColor: colors.sky, alignItems: 'center' },
-  ground: { height: 24, backgroundColor: '#4f8058', borderTopWidth: 3, borderTopColor: colors.ink, borderBottomWidth: 3, borderBottomColor: colors.ink },
-  body: { flex: 1, padding: space.l, gap: space.s },
-  inputBox: { paddingHorizontal: 12 },
-  input: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.ink, paddingVertical: 12 },
+  fill: { flex: 1, backgroundColor: colors.white },
+  art: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  body: { paddingHorizontal: space.l, paddingTop: space.s, gap: 12 },
+  name: { gap: 6 },
+  hint: { color: colors.ink },
 });

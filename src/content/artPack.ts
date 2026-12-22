@@ -69,5 +69,5 @@ export const SCENE = {
   height: 191.5,
   centerX: 84.4,
   restY: 147.5,
-  subjectScale: { egg: 1, sootling: 1, scorchet: 1.1, cindrake: 1.25, highwyrm: 1.5 } satisfies Record<Stage, number>,
+  subjectScale: { egg: 1.1, sootling: 1.25, scorchet: 1.5, cindrake: 1.6, highwyrm: 1.7 } satisfies Record<Stage, number>,
 } as const;

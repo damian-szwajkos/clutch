@@ -2,7 +2,7 @@
  * Proposed defaults from the brief. Each one is a named constant so it is easy to change.
  * Pure TypeScript: no React, no database, no native code.
  */
-import { cracksForXp, levelForXp, stageForLevel, xpForLevel, type Stage } from './progress';
+import { cracksForXp, levelForXp, stageForLevel, xpForLevel, XP_PER_MINUTE, type Stage } from './progress';
 
 export const SESSION_LENGTHS = [15, 25, 50, 90] as const;
 export type SessionLength = (typeof SESSION_LENGTHS)[number];
@@ -62,6 +62,9 @@ export function eggProgress(xp: number) {
   return { xp: capped, of: HATCH_XP, cracks: cracksForXp(capped), fraction: capped / HATCH_XP };
 }
 
+/** Minutes of focus still needed to reach the next level. */
+export const minutesToNextLevel = (xp: number) => Math.ceil((xpForLevel(levelForXp(xp) + 1) - xp) / XP_PER_MINUTE);
+
 /** Next stage after the current one, or null at the top. */
 export function nextStage(stage: Stage): Stage | null {
   const i = STAGE_ORDER.indexOf(stage);
@@ -74,15 +77,6 @@ export function minutesToNextStage(xp: number): number | null {
   if (!next) return null;
   const needed = xpForLevel(STAGE_FROM_LEVEL[next]) - xp;
   return Math.ceil(needed / 10);
-}
-
-/**
- * Focus screen blocks: one per planned minute, or one per 2 minutes for 50
- * and one per 5 minutes for 90.
- */
-export function focusBlocks(plannedMinutes: number): { count: number; minutesPerBlock: number } {
-  const minutesPerBlock = plannedMinutes >= 90 ? 5 : plannedMinutes >= 50 ? 2 : 1;
-  return { count: Math.ceil(plannedMinutes / minutesPerBlock), minutesPerBlock };
 }
 
 export type Celebration =

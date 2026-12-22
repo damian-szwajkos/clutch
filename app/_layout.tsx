@@ -1,5 +1,5 @@
-import { Jersey10_400Regular } from '@expo-google-fonts/jersey-10';
-import { Onest_400Regular, Onest_500Medium, Onest_700Bold } from '@expo-google-fonts/onest';
+import { Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold } from '@expo-google-fonts/figtree';
+import { Gabarito_700Bold, Gabarito_800ExtraBold } from '@expo-google-fonts/gabarito';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -15,7 +15,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Shell() {
   const { ready } = useClutch();
-  const [fontsLoaded] = useFonts({ Jersey10_400Regular, Onest_400Regular, Onest_500Medium, Onest_700Bold });
+  const [fontsLoaded] = useFonts({ Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Gabarito_700Bold, Gabarito_800ExtraBold });
   const show = ready && fontsLoaded;
 
   useEffect(() => {
@@ -26,7 +26,7 @@ function Shell() {
   return (
     <>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper }, animation: 'fade' }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white }, animation: 'fade' }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="start" options={{ gestureEnabled: false }} />
         <Stack.Screen name="focus" options={{ gestureEnabled: false }} />
