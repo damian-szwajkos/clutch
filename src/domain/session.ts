@@ -7,7 +7,7 @@
  * The native layer owns the running session; `sync` tells this machine what
  * the native layer says is running.
  */
-import { COUNTDOWN_SECONDS, END_EARLY_WAIT_MS, TAP_DEBOUNCE_MS } from './rules';
+import { COUNTDOWN_SECONDS, END_EARLY_WAIT_MS, MIN_PAUSE_MS, PAUSE_LIMIT_MS, TAP_DEBOUNCE_MS } from './rules';
 
 export type KnownEgg = { dragonId: string; defaultMinutes: number };
 
@@ -19,6 +19,17 @@ export type TapContext = {
 
 export type LastTap = { eggId: string; at: number } | null;
 
+/** What the native side says is running. `endsAt` includes the rest of a running pause. */
+export type RunningInfo = {
+  dragonId: string;
+  eggId: string | null;
+  endsAt: number;
+  /** When the running pause ends by itself, or null. */
+  pausedUntil: number | null;
+  /** Pause time this session has left. */
+  pauseLeftMs: number;
+};
+
 export type TapState =
   | { kind: 'idle'; lastTap: LastTap }
   | {
@@ -29,15 +40,12 @@ export type TapState =
       minutes: number;
       startedAt: number;
     }
-  | {
+  | (RunningInfo & {
       kind: 'running';
       lastTap: LastTap;
-      eggId: string | null;
-      dragonId: string;
-      endsAt: number;
-      /** Set while the "End early?" question is open. */
+      /** Set while the "Pause or end?" question is open. Only the egg opens it. */
       endAvailableAt: number | null;
-    };
+    });
 
 export type TapEvent =
   | { type: 'tap'; eggId: string; at: number }
@@ -46,8 +54,9 @@ export type TapEvent =
   | { type: 'countdownTick'; at: number }
   | { type: 'startNow'; at: number }
   | { type: 'confirmEnd'; at: number }
+  | { type: 'pause'; at: number }
   | { type: 'dismissEnd' }
-  | { type: 'sync'; running: { dragonId: string; eggId: string | null; endsAt: number } | null };
+  | { type: 'sync'; running: RunningInfo | null };
 
 export type TapEffect =
   | { type: 'none' }
@@ -59,6 +68,8 @@ export type TapEffect =
   | { type: 'startSession'; dragonId: string; minutes: number }
   | { type: 'askEndEarly'; dragonId: string; availableAt: number }
   | { type: 'endEarly'; dragonId: string }
+  | { type: 'pause'; dragonId: string }
+  | { type: 'resume'; dragonId: string }
   | { type: 'busy'; dragonId: string; endsAt: number };
 
 export type TapResult = { state: TapState; effect: TapEffect };
@@ -75,6 +86,25 @@ export function countdownRemainingMs(state: TapState, now: number): number {
 /** The "End" button works only after the wait. */
 export function canConfirmEnd(state: TapState, now: number): boolean {
   return state.kind === 'running' && state.endAvailableAt !== null && now >= state.endAvailableAt;
+}
+
+export function isPaused(state: TapState, now: number): boolean {
+  return state.kind === 'running' && state.pausedUntil !== null && now < state.pausedUntil;
+}
+
+/** Pausing needs the egg, like ending, but no wait. */
+export function canPause(state: TapState, now: number): boolean {
+  return (
+    state.kind === 'running' &&
+    state.endAvailableAt !== null &&
+    !isPaused(state, now) &&
+    state.pauseLeftMs >= MIN_PAUSE_MS
+  );
+}
+
+/** Focus time left. It stands still during a pause. */
+export function focusLeftMs(running: Pick<RunningInfo, 'endsAt' | 'pausedUntil'>, now: number): number {
+  return Math.max(0, running.endsAt - Math.max(now, running.pausedUntil ?? 0));
 }
 
 export function reduceTap(state: TapState, event: TapEvent, ctx: TapContext): TapResult {
@@ -107,6 +137,18 @@ export function reduceTap(state: TapState, event: TapEvent, ctx: TapContext): Ta
       return {
         state: { ...state, endAvailableAt: null },
         effect: { type: 'endEarly', dragonId: state.dragonId },
+      };
+
+    case 'pause':
+      if (!canPause(state, event.at) || state.kind !== 'running') return same(state);
+      return {
+        state: {
+          ...state,
+          endAvailableAt: null,
+          pausedUntil: event.at + state.pauseLeftMs,
+          endsAt: state.endsAt + state.pauseLeftMs,
+        },
+        effect: { type: 'pause', dragonId: state.dragonId },
       };
 
     case 'dismissEnd':
@@ -165,6 +207,14 @@ function onTap(state: TapState, eggId: string, at: number, ctx: TapContext): Tap
 
     case 'running': {
       const sameDragon = known ? known.dragonId === state.dragonId : state.eggId === eggId;
+      if (sameDragon && state.pausedUntil !== null && at < state.pausedUntil) {
+        // Paused: the egg continues the session.
+        const pauseLeftMs = state.pausedUntil - at;
+        return {
+          state: { ...state, lastTap, endAvailableAt: null, pausedUntil: null, pauseLeftMs, endsAt: state.endsAt - pauseLeftMs },
+          effect: { type: 'resume', dragonId: state.dragonId },
+        };
+      }
       if (sameDragon) {
         const availableAt = state.endAvailableAt ?? at + END_EARLY_WAIT_MS;
         return {
@@ -203,6 +253,8 @@ function start(state: Extract<TapState, { kind: 'countdown' }>, at: number): Tap
       eggId: state.eggId,
       dragonId: state.dragonId,
       endsAt: at + state.minutes * 60_000,
+      pausedUntil: null,
+      pauseLeftMs: PAUSE_LIMIT_MS,
       endAvailableAt: null,
     },
     effect: { type: 'startSession', dragonId: state.dragonId, minutes: state.minutes },

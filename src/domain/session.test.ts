@@ -1,7 +1,10 @@
 import {
   canConfirmEnd,
+  canPause,
   countdownRemainingMs,
+  focusLeftMs,
   initialTapState,
+  isPaused,
   reduceTap,
   type TapContext,
   type TapState,
@@ -38,6 +41,8 @@ const runningA: TapState = {
   dragonId: 'toast',
   endsAt: T0 + 25 * 60_000,
   endAvailableAt: null,
+  pausedUntil: null,
+  pauseLeftMs: 10 * 60_000,
 };
 
 describe('tap table', () => {
@@ -170,11 +175,56 @@ describe('ending early', () => {
   });
 });
 
+describe('pause', () => {
+  const MIN = 60_000;
+  const tapAt = T0 + 5 * MIN;
+  const asked = reduceTap(runningA, { type: 'tap', eggId: EGG_A, at: tapAt }, ctx).state;
+  const paused = reduceTap(asked, { type: 'pause', at: tapAt + 1_000 }, ctx);
+
+  it('needs the egg first', () => {
+    expect(canPause(runningA, tapAt)).toBe(false);
+    expect(reduceTap(runningA, { type: 'pause', at: tapAt }, ctx).effect.type).toBe('none');
+  });
+
+  it('starts without a wait and stops the focus time', () => {
+    expect(paused.effect).toEqual({ type: 'pause', dragonId: 'toast' });
+    expect(isPaused(paused.state, tapAt + 2_000)).toBe(true);
+    if (paused.state.kind !== 'running') throw new Error();
+    const left = 20 * MIN - 1_000;
+    expect(focusLeftMs(paused.state, tapAt + 1_000)).toBe(left);
+    expect(focusLeftMs(paused.state, tapAt + 9 * MIN)).toBe(left);
+  });
+
+  it('the same egg continues, with the rest of the pause kept', () => {
+    const r = reduceTap(paused.state, { type: 'tap', eggId: EGG_A, at: tapAt + 4 * MIN + 1_000 }, ctx);
+    expect(r.effect).toEqual({ type: 'resume', dragonId: 'toast' });
+    expect(r.state).toMatchObject({ pausedUntil: null, pauseLeftMs: 6 * MIN, endAvailableAt: null });
+    expect(r.state).toMatchObject({ endsAt: runningA.kind === 'running' ? runningA.endsAt + 4 * MIN : 0 });
+  });
+
+  it('another egg does not continue it', () => {
+    const r = reduceTap(paused.state, { type: 'tap', eggId: EGG_B, at: tapAt + MIN }, ctx);
+    expect(r.effect.type).toBe('busy');
+    expect(isPaused(r.state, tapAt + MIN)).toBe(true);
+  });
+
+  it('goes on by itself after 10 minutes; the egg then asks again', () => {
+    const later = tapAt + 11 * MIN;
+    expect(isPaused(paused.state, later)).toBe(false);
+    expect(reduceTap(paused.state, { type: 'tap', eggId: EGG_A, at: later }, ctx).effect.type).toBe('askEndEarly');
+  });
+
+  it('is not offered when the pause time is used up', () => {
+    const used: TapState = { ...asked, ...(asked.kind === 'running' ? { pauseLeftMs: 59_000 } : {}) } as TapState;
+    expect(canPause(used, tapAt)).toBe(false);
+  });
+});
+
 describe('sync with the native session', () => {
   it('native running session wins', () => {
     const r = reduceTap(
       initialTapState,
-      { type: 'sync', running: { dragonId: 'toast', eggId: EGG_A, endsAt: T0 } },
+      { type: 'sync', running: { dragonId: 'toast', eggId: EGG_A, endsAt: T0, pausedUntil: null, pauseLeftMs: 0 } },
       ctx,
     );
     expect(r.state).toMatchObject({ kind: 'running', dragonId: 'toast', endsAt: T0 });

@@ -5,7 +5,7 @@
  * saves results. Android: Kotlin. iOS: Swift. Same API.
  */
 
-export type ActiveSession = {
+export type SessionPlan = {
   id: string;
   dragonId: string;
   plannedMinutes: number;
@@ -14,11 +14,19 @@ export type ActiveSession = {
   endsAt: number;
 };
 
+/** The running session. `endsAt` includes the rest of a running pause. */
+export type ActiveSession = SessionPlan & {
+  /** When the running pause ends by itself, or null. */
+  pausedUntil: number | null;
+  /** Pause time this session has left. */
+  pauseLeftMs: number;
+};
+
 export type Outcome = 'completed' | 'ended_early' | 'interrupted';
 
-export type FinishedSession = ActiveSession & {
+export type FinishedSession = SessionPlan & {
   endedAt: number;
-  /** From a monotonic clock. For `interrupted`, up to the last saved heartbeat. */
+  /** Focus time without pauses, from a monotonic clock. For `interrupted`, up to the last saved heartbeat. */
   elapsedMs: number;
   outcome: Outcome;
 };
@@ -64,7 +72,7 @@ export type BlockScreen = {
 export type FinishNotice = { title: string; body: string };
 
 export type StartRequest = {
-  session: ActiveSession;
+  session: SessionPlan;
   /** Block list the iOS picker selection is stored under. */
   blockListId: string;
   /** Android package names. iOS uses the selection stored for blockListId. */
@@ -72,6 +80,12 @@ export type StartRequest = {
   blockScreen: BlockScreen;
   runningNotice: FinishNotice;
   finishNotice: FinishNotice;
+  /** Android: the running notification during a pause. */
+  pausedNotice: FinishNotice;
+  /** Shown when a pause ran out and the session went on by itself. */
+  resumeNotice: FinishNotice;
+  /** All pauses of the session together. */
+  pauseLimitMs: number;
 };
 
 export type ClutchNativeEvents = {

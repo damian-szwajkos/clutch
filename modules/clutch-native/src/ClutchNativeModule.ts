@@ -32,6 +32,10 @@ declare class ClutchNativeModule extends NativeModule<ClutchNativeEvents> {
 
   startSession(request: StartRequest): Promise<void>;
   endSessionEarly(): Promise<void>;
+  /** Stop the clock and unblock the apps. False if nothing runs or the pause time is used up. */
+  pauseSession(): Promise<boolean>;
+  /** Go on and block the apps again. By itself this happens when the pause time is used up. */
+  resumeSession(): Promise<boolean>;
   getActiveSession(): ActiveSession | null;
   /** Finished sessions not yet confirmed. Kept until confirmSaved. */
   takeFinishedSessions(): FinishedSession[];

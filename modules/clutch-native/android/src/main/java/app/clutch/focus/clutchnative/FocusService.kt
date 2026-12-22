@@ -64,6 +64,15 @@ class FocusService : Service() {
 
   private val finishRunnable = Runnable { finishIfDue() }
 
+  /** The pause ran out while nobody touched the egg: guard the apps again and say so. */
+  private val pauseOverRunnable = Runnable {
+    val a = session
+    if (a != null && a.pausedAtElapsed != null) {
+      notifyPauseOver(a)
+      start(this)
+    }
+  }
+
   override fun onBind(intent: Intent?): IBinder? = null
 
   override fun onCreate() {
@@ -95,14 +104,22 @@ class FocusService : Service() {
       stopEverything()
       return START_NOT_STICKY
     }
+    val wasPaused = session?.pausedAtElapsed != null
     session = active
+    if (wasPaused && active.pausedAtElapsed == null) {
+      // An app opened during the pause sends no new event, so look back over the whole pause.
+      lastForeground = null
+      lastEventTime = System.currentTimeMillis() - active.pauseLimitMs - WINDOW_MS
+    }
     blocked = active.blockedPackages.toSet() - NeverBlock.packages(this)
     startForegroundCompat(runningNotification(active))
 
-    val remaining = store.remainingMs(active)
+    val remaining = store.untilEndMs(active)
     acquireWakeLock(remaining + 5_000L)
     handler.removeCallbacks(finishRunnable)
     handler.postDelayed(finishRunnable, remaining)
+    handler.removeCallbacks(pauseOverRunnable)
+    if (store.isPaused(active)) handler.postDelayed(pauseOverRunnable, store.pauseLeftMs(active) + 50L)
     handler.removeCallbacks(heartbeatRunnable)
     handler.postDelayed(heartbeatRunnable, HEARTBEAT_MS)
 
@@ -124,7 +141,7 @@ class FocusService : Service() {
 
   private fun finishIfDue() {
     val a = session ?: return stopEverything()
-    val remaining = store.remainingMs(a)
+    val remaining = store.untilEndMs(a)
     if (remaining > 0L) {
       handler.postDelayed(finishRunnable, remaining)
       return
@@ -140,6 +157,8 @@ class FocusService : Service() {
     }
     stopEverything()
   }
+
+  private fun notifyPauseOver(a: SessionStore.Active) = notify(this, a.resumeTitle, a.resumeBody)
 
   /** A restart found the session already over (e.g. after a reboot): tell JS. */
   private fun notifyFinishedFromStore() {
@@ -179,6 +198,8 @@ class FocusService : Service() {
 
   private fun checkForeground() {
     val a = session ?: return
+    // Paused: the apps are open.
+    if (store.isPaused(a)) return
     val usage = getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
     val now = System.currentTimeMillis()
     // Rolling window: events can arrive late, so look back a little each time.
@@ -224,15 +245,16 @@ class FocusService : Service() {
   }
 
   private fun runningNotification(a: SessionStore.Active): Notification {
+    val paused = store.isPaused(a)
     val builder = Notification.Builder(this, CHANNEL_RUNNING)
       .setSmallIcon(R.drawable.clutch_notification)
-      .setContentTitle(a.runningTitle)
-      .setContentText(a.runningBody)
+      .setContentTitle(if (paused) a.pausedTitle else a.runningTitle)
+      .setContentText(if (paused) a.pausedBody else a.runningBody)
       .setOngoing(true)
       .setOnlyAlertOnce(true)
       .setCategory(Notification.CATEGORY_PROGRESS)
       .setContentIntent(openAppIntent())
-      .setWhen(store.endsAt(a))
+      .setWhen(if (paused) System.currentTimeMillis() + store.pauseLeftMs(a) else store.endsAt(a))
       .setShowWhen(true)
       .setUsesChronometer(true)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) builder.setChronometerCountDown(true)
@@ -288,7 +310,10 @@ class FocusService : Service() {
     }
 
     /** Post the "finished" notification for a session that ended. */
-    fun notifyFinished(context: Context, a: SessionStore.Active) {
+    fun notifyFinished(context: Context, a: SessionStore.Active) =
+      notify(context, a.finishTitle, a.finishBody)
+
+    private fun notify(context: Context, title: String, body: String) {
       createChannels(context)
       val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
@@ -297,8 +322,8 @@ class FocusService : Service() {
       }
       val n = Notification.Builder(context, CHANNEL_FINISHED)
         .setSmallIcon(R.drawable.clutch_notification)
-        .setContentTitle(a.finishTitle)
-        .setContentText(a.finishBody)
+        .setContentTitle(title)
+        .setContentText(body)
         .setAutoCancel(true)
         .setContentIntent(pending)
         .build()

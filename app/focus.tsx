@@ -8,7 +8,7 @@ import { lookSprite, stageOf } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { xpForSession } from '@/domain/progress';
 import { focusBlocks } from '@/domain/rules';
-import { canConfirmEnd } from '@/domain/session';
+import { canConfirmEnd, canPause, focusLeftMs, isPaused } from '@/domain/session';
 import { nextTestSpeed } from '@/domain/devtools';
 import { setTestSpeed, useTestSpeed } from '@/session/dev';
 import { useClutch } from '@/state/ClutchProvider';
@@ -63,7 +63,9 @@ export default function Focus() {
 
   // The tap state is synced more often than `session` when the test speed is on.
   const endsAt = tap.kind === 'running' ? tap.endsAt : session.endsAt;
-  const left = Math.max(0, endsAt - now);
+  const paused = isPaused(tap, now);
+  const pausedUntil = tap.kind === 'running' ? tap.pausedUntil : null;
+  const left = focusLeftMs({ endsAt, pausedUntil }, now);
   const elapsed = Math.max(0, session.plannedMinutes * 60_000 - left);
   const blocks = focusBlocks(session.plannedMinutes);
   const filled = Math.floor(elapsed / 60_000 / blocks.minutesPerBlock);
@@ -73,6 +75,9 @@ export default function Focus() {
   const seconds = Math.floor((left % 60_000) / 1000);
 
   const asking = tap.kind === 'running' && tap.endAvailableAt !== null;
+  const pauseReady = canPause(tap, now);
+  const pauseMinutes = tap.kind === 'running' ? Math.floor(tap.pauseLeftMs / 60_000) : 0;
+  const pauseSeconds = paused ? Math.ceil((pausedUntil! - now) / 1000) : 0;
   const endReady = canConfirmEnd(tap, now);
   const waitSeconds = tap.kind === 'running' && tap.endAvailableAt ? Math.ceil((tap.endAvailableAt - now) / 1000) : 0;
 
@@ -81,7 +86,7 @@ export default function Focus() {
       <Image source={sprite(spriteNames.sceneFocus).source} style={styles.sky} resizeMode="cover" />
       <View style={styles.pad}>
         <T variant="pixel29" style={styles.ink}>
-          {isEgg ? t.focus.titleEgg : t.focus.titleDragon(dragon.name ?? '')}
+          {paused ? t.focus.pausedTitle(dragon.name ?? 'The egg') : isEgg ? t.focus.titleEgg : t.focus.titleDragon(dragon.name ?? '')}
         </T>
         <T variant="timer" accessibilityLabel={`${minutes} minutes ${seconds} seconds left`}>
           {pad(minutes)}:{pad(seconds)}
@@ -98,6 +103,11 @@ export default function Focus() {
         <T variant="label" style={styles.ink}>
           {t.focus.soFar(xp, blocks.minutesPerBlock)}
         </T>
+        {paused ? (
+          <T variant="textBold" style={styles.ink} accessibilityLiveRegion="polite">
+            {t.focus.pausedBody(`${Math.floor(pauseSeconds / 60)}:${pad(pauseSeconds % 60)}`)}
+          </T>
+        ) : null}
         {blockingOff ? (
           <T variant="textBold" style={styles.ink}>
             {t.focus.blockingOff}
@@ -106,14 +116,16 @@ export default function Focus() {
       </View>
 
       <View style={styles.stage}>
-        <Sprite sprite={lookSprite(dragon)} maxHeight={200} maxWidth={width * 0.7} bob />
+        <Sprite sprite={lookSprite(dragon)} maxHeight={200} maxWidth={width * 0.7} bob={!paused} />
       </View>
 
       <View style={[styles.pad, styles.bottom, { paddingBottom: insets.bottom + space.m }]}>
-        <T variant="small" style={styles.ink}>
-          {t.focus.needToStop}
-        </T>
-        {Platform.OS === 'ios' ? <PixelButton variant="focus" small label={t.tap.scanButton} onPress={scan} /> : null}
+        {paused ? null : (
+          <T variant="small" style={styles.ink}>
+            {t.focus.needToStop}
+          </T>
+        )}
+        {Platform.OS === 'ios' ? <PixelButton variant="focus" small label={paused ? t.focus.continueButton : t.tap.scanButton} onPress={scan} /> : null}
         {__DEV__ ? (
           <View style={styles.devRow}>
             <PixelButton
@@ -135,6 +147,17 @@ export default function Focus() {
             <T variant="pixel34" style={styles.ink}>
               {t.focus.endTitle}
             </T>
+            <PixelButton
+              variant="focus"
+              disabled={!pauseReady}
+              label={t.focus.pauseButton(pauseMinutes)}
+              onPress={() => dispatch({ type: 'pause', at: Date.now() })}
+            />
+            {pauseReady ? null : (
+              <T variant="small" style={styles.ink}>
+                {t.focus.pauseUsed}
+              </T>
+            )}
             <T style={styles.ink}>{t.focus.endBody}</T>
             <PixelButton
               variant="focus"

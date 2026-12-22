@@ -1,10 +1,10 @@
 /**
- * Start, early end and finish go through this one file.
+ * Start, pause, early end and finish go through this one file.
  * (A later "living egg" can listen here without touching the screens.)
  */
 import { Asset } from 'expo-asset';
 import * as Crypto from 'expo-crypto';
-import ClutchNative, { type ActiveSession, type FinishedSession } from 'clutch-native';
+import ClutchNative, { type FinishedSession, type SessionPlan } from 'clutch-native';
 import { lookSprite } from '@/content/dragons';
 import { t } from '@/content/texts';
 import {
@@ -15,7 +15,7 @@ import {
   type Dragon,
   type SaveResult,
 } from '@/db/repo';
-import type { Sex } from '@/domain/rules';
+import { PAUSE_LIMIT_MS, type Sex } from '@/domain/rules';
 
 async function spriteFileUri(dragon: Dragon): Promise<string | null> {
   try {
@@ -27,9 +27,9 @@ async function spriteFileUri(dragon: Dragon): Promise<string | null> {
   }
 }
 
-export async function startFocus(dragon: Dragon, minutes: number): Promise<ActiveSession> {
+export async function startFocus(dragon: Dragon, minutes: number): Promise<SessionPlan> {
   const startedAt = Date.now();
-  const session: ActiveSession = {
+  const session: SessionPlan = {
     id: Crypto.randomUUID(),
     dragonId: dragon.id,
     plannedMinutes: minutes,
@@ -50,6 +50,9 @@ export async function startFocus(dragon: Dragon, minutes: number): Promise<Activ
     },
     runningNotice: { title: t.focus.runningNoticeTitle(who), body: t.focus.runningNoticeBody },
     finishNotice: { title: t.focus.finishNoticeTitle(minutes), body: t.focus.finishNoticeBody(who) },
+    pausedNotice: { title: t.focus.pausedNoticeTitle(who), body: t.focus.pausedNoticeBody },
+    resumeNotice: { title: t.focus.resumeNoticeTitle, body: t.focus.resumeNoticeBody(who) },
+    pauseLimitMs: PAUSE_LIMIT_MS,
   });
   return session;
 }
@@ -57,6 +60,9 @@ export async function startFocus(dragon: Dragon, minutes: number): Promise<Activ
 export async function endEarly(): Promise<void> {
   await ClutchNative.endSessionEarly();
 }
+
+export const pause = () => ClutchNative.pauseSession();
+export const resume = () => ClutchNative.resumeSession();
 
 /**
  * Save every finished session the native side holds, then confirm each one.

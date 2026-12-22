@@ -20,7 +20,7 @@ import type { Dragon } from '@/db/repo';
 import { parseEggPayload } from '@/domain/egg';
 import { initialTapState, reduceTap, type TapEffect, type TapEvent, type TapState } from '@/domain/session';
 import { scanEgg } from '@/nfc/eggTag';
-import { collectFinished, endEarly, startFocus } from '@/session/events';
+import { collectFinished, endEarly, pause, resume, startFocus } from '@/session/events';
 
 export type Notice = { id: number; text: string };
 
@@ -123,6 +123,8 @@ export function ClutchProvider({ children }: PropsWithChildren) {
       ? {
           dragonId: active.dragonId,
           endsAt: active.endsAt,
+          pausedUntil: active.pausedUntil ?? null,
+          pauseLeftMs: active.pauseLeftMs,
           eggId: dragonsRef.current.find((d) => d.id === active.dragonId)?.eggId ?? null,
         }
       : null;
@@ -201,6 +203,16 @@ export function ClutchProvider({ children }: PropsWithChildren) {
           return;
         case 'endEarly':
           await endEarly();
+          return;
+        case 'pause':
+          // The native side decides: show what it says, also if it refused.
+          await pause().catch(() => false);
+          syncNative();
+          return;
+        case 'resume':
+          await resume().catch(() => false);
+          syncNative();
+          router.navigate('/focus');
           return;
         case 'busy': {
           const d = dragonsRef.current.find((x) => x.id === effect.dragonId);

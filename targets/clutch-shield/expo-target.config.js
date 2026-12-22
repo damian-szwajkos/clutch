@@ -4,7 +4,7 @@ module.exports = (config) => ({
   type: 'shield-config',
   name: 'ClutchShield',
   deploymentTarget: '16.4',
-  frameworks: ['ManagedSettings', 'ManagedSettingsUI'],
+  frameworks: ['FamilyControls', 'ManagedSettings', 'ManagedSettingsUI'],
   entitlements: {
     'com.apple.developer.family-controls': true,
     'com.apple.security.application-groups': config.ios.entitlements['com.apple.security.application-groups'],

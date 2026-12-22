@@ -12,8 +12,12 @@ export const DEFAULT_MINUTES: SessionLength = 25;
 export const COUNTDOWN_SECONDS = 5;
 /** A second read of the same egg within this window is the same touch. */
 export const TAP_DEBOUNCE_MS = 2_000;
-/** "End early?" only works after this wait. */
+/** End only works after this wait. */
 export const END_EARLY_WAIT_MS = 60_000;
+/** All pauses of one session together. After that it goes on by itself. */
+export const PAUSE_LIMIT_MS = 10 * 60_000;
+/** With less than this left, a pause is not offered. The native side has the same rule. */
+export const MIN_PAUSE_MS = 60_000;
 /** The native side saves a heartbeat this often. */
 export const HEARTBEAT_MS = 60_000;
 

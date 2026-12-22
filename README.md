@@ -14,12 +14,12 @@ Rules for working on the code are in `CLAUDE.md`; ideas that are not built yet a
 | XP, levels, cracks, hatching, tap table (pure, tested) | `src/domain/` |
 | Kinds, stages, sprite names, all texts | `src/content/` |
 | SQLite schema, migrations, repositories | `src/db/` |
-| Start, early end, finish (one place) | `src/session/events.ts` |
+| Start, pause, early end, finish (one place) | `src/session/events.ts` |
 | Screens (expo-router) | `app/` |
 | Pixel UI kit | `src/ui/` |
 | Native layer, same API on both platforms | `modules/clutch-native/` |
 | iOS: Screen Time blocking, Core NFC, local notification | `modules/clutch-native/ios/` |
-| iOS Screen Time extensions (end on time, shield screen) | `targets/` |
+| iOS Screen Time extensions (end on time, block again after a pause, shield screen) | `targets/` |
 | Android: NFC entry, foreground service, usage-stats blocker, block screen | `modules/clutch-native/android/` |
 
 ## First run
@@ -112,7 +112,8 @@ Development builds only (`npx expo run:ios --device` makes one). Open it with
 - **Session:** run at 10×, 60× or 300×, skip minutes, leave only 30 seconds, or
   end as completed, ended early or stopped by a restart. The native side does the
   skipping, so blocking, the notification and XP work as in a real session. The
-  speed only counts while Clutch is open.
+  speed only counts while Clutch is open. **Act as if I tapped the egg** pauses,
+  continues or ends a session without a sticker; skipping also moves a pause on.
 - **Dragon:** jump to any stage with its real hatch or evolve screen, go back to
   an egg, add XP, choose boy or girl for the next hatch.
 - **Eggs:** fake taps, fake new eggs, write stickers.
@@ -133,7 +134,10 @@ iPhone, after building:
 4. Pick one app in Setup → Apps to block, start a session, open that app: the
    Clutch shield covers it.
 5. Call the iPhone during a session: the call is never covered.
-6. Tap the same egg during a session: "End early?" with a 60-second wait.
+6. Scan the same egg during a session: "Pause or end?", with a 60-second wait before End.
+   Pause: the shield lifts and the timer stops. Scan again: both come back.
+   Pause again, close Clutch and wait out the 10 minutes in total: the notification
+   comes and the shield is back on time, without opening Clutch.
 7. Lock the iPhone, close Clutch and wait for the end: the shield lifts on time
    and the finish notification arrives.
 8. Restart the iPhone mid-session: the session comes back as `interrupted` with
@@ -151,7 +155,8 @@ Android, after building:
 4. Pick one app in Setup → Apps to block, start a session, open that app: it is covered
    within about a second, also after swiping Clutch away.
 5. Call the phone during a session: the call is never covered.
-6. Tap the same egg during a session: "End early?" with a 60-second wait.
+6. Tap the same egg during a session: "Pause or end?", with a 60-second wait before End.
+   Pause, open a blocked app and wait out the 10 minutes: it is covered again by itself.
 7. Restart the phone mid-session: the session comes back as `interrupted` with XP up
    to the last minute.
 8. Move the clock forward an hour mid-session: no extra XP, the session ends on time.
@@ -178,6 +183,8 @@ Backup, iPhone first, then Android:
   approval for the app and both extensions.
 - iPhone: a Screen Time schedule fires on wall-clock time. If the clock is moved forward,
   the shield can stay up until Clutch is opened; XP still uses a monotonic clock.
+- iPhone: Screen Time can be up to a minute or so early or late in blocking again after
+  a pause while Clutch is closed. Opening Clutch puts it right at once.
 - iPhone: tap-and-go needs a Shortcuts automation; otherwise the user presses Scan the egg.
 - Dragons survive a lost or wiped phone only through a backup file or the phone's
   own backup. There are no accounts or sync.

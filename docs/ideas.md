@@ -40,6 +40,9 @@ hardware"). Keep this file up to date.
   Bars and a heat map are designed.
 - **Workday streaks** that ignore weekends.
 - **A 2-minute break** from the blocked screen, with a limit.
+  *22 December 2026: the owner asked for a pause instead, and it is built. The
+  egg pauses and continues, 10 minutes in total per session. A break button on
+  the blocked screen itself is still for later.*
 - **Laptop blocking,** first as a browser extension, because many work
   distractions are there.
 

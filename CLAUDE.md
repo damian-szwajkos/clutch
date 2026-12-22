@@ -60,6 +60,12 @@ to the iOS work below. Everything else in the brief still holds.
 - npx expo run:ios --device needs a Mac with Xcode and
   ios.appleTeamId set in app.json.
 
+## Pause (added on request after the brief, 22 December 2026)
+- Pausing, continuing and ending early need the egg that runs the session.
+- 10 minutes of pause per session in total (PAUSE_LIMIT_MS in
+  src/domain/rules.ts). Then the native side goes on and blocks again.
+- Pause time gives no XP and moves the end of the session.
+
 ## Art packs
 - npm run assets [-- folder]   copy sprites and regenerate
   src/content/sprites.generated.ts (default: docs/assets/ludo/sprites,

@@ -101,11 +101,19 @@ export const t = {
     titleDragon: (name: string) => `${name} is training`,
     soFar: (xp: number, minutesPerBlock: number) =>
       `${fmtXp(xp)} XP so far. One block is ${minutesPerBlock === 1 ? 'one minute' : `${minutesPerBlock} minutes`}.`,
-    needToStop: ios
-      ? 'Need to stop? Scan the egg. You keep the XP for every full minute.'
-      : 'Need to stop? Tap the egg. You keep the XP for every full minute.',
-    endTitle: 'End early?',
-    endBody: 'You keep the XP for every full minute.',
+    needToStop: ios ? 'Need to pause or stop? Scan the egg.' : 'Need to pause or stop? Tap the egg.',
+    endTitle: 'Pause or end?',
+    endBody: 'If you end, you keep the XP for every full minute.',
+    pauseButton: (minutes: number) => `Pause, ${minutes} min left`,
+    pauseUsed: 'The 10 minutes of pause for this session are used up.',
+    pausedTitle: (who: string) => `${who} is resting`,
+    pausedBody: (left: string) =>
+      `Paused, and your apps are open. ${ios ? 'Scan' : 'Tap'} the egg to continue. In ${left} it continues by itself.`,
+    continueButton: 'Scan the egg to continue',
+    pausedNoticeTitle: (who: string) => `${who} is resting`,
+    pausedNoticeBody: 'Tap the egg to continue.',
+    resumeNoticeTitle: 'The pause is over',
+    resumeNoticeBody: (who: string) => `${who} is focusing again, and your apps are blocked.`,
     endWait: (seconds: number) => `End works in ${seconds} s`,
     endButton: 'End now',
     keepGoing: 'Keep going',
@@ -283,6 +291,8 @@ export const t = {
     session: 'Session',
     notRunning: 'No session is running. The speed also counts for the next one.',
     running: (name: string, m: number, s: number) => `${name}: ${m} min ${s} s left`,
+    paused: (s: number) => `Paused. Continues by itself in ${Math.floor(s / 60)} min ${s % 60} s, which is part of the time above.`,
+    tapEgg: 'Act as if I tapped the egg',
     speed: 'Speed while Clutch is open',
     skip: 'Skip ahead',
     minutes: (n: number) => `${n} min`,

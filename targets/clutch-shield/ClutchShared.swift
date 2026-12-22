@@ -2,6 +2,7 @@
 // KEEP IN SYNC: targets/clutch-monitor/ClutchShared.swift and
 // targets/clutch-shield/ClutchShared.swift are copies of this file
 // (a test in src/content checks that they match).
+import FamilyControls
 import Foundation
 import ManagedSettings
 
@@ -9,6 +10,10 @@ enum ClutchShared {
   /// Must match ios.entitlements["com.apple.security.application-groups"] in app.json.
   static let appGroup = "group.app.clutch.focus"
   static let monitorName = "clutch.session"
+  /// Starts when a pause runs out, to block the apps again.
+  static let pauseMonitorName = "clutch.pause"
+  /// Shorter than this is not worth a pause.
+  static let minPauseMs: Double = 60_000
   static let storeName = "clutch"
 
   struct Active: Codable {
@@ -25,6 +30,13 @@ enum ClutchShared {
     /// Optional so state saved before this field still decodes.
     var deviceId: String?
     var heartbeatElapsedMs: Double
+    /// CLOCK_MONOTONIC when the current pause began. The pause fields are
+    /// optional so state saved before them still decodes.
+    var pausedAtMono: Double?
+    /// Pauses already over, in ms.
+    var pausedTotalMs: Double?
+    /// All pauses of one session together, in ms.
+    var pauseLimitMs: Double?
     var blockListId: String
     var blockTitle: String
     var blockBody: String
@@ -32,6 +44,8 @@ enum ClutchShared {
     var spritePath: String?
     var finishTitle: String
     var finishBody: String
+    var resumeTitle: String?
+    var resumeBody: String?
 
     var plannedMs: Double { Double(plannedMinutes) * 60_000 }
   }
@@ -100,11 +114,38 @@ enum ClutchShared {
     }
   }
 
-  /// Monotonic elapsed ms, or nil after a reboot or on another iPhone.
+  /// Monotonic focus time without pauses, or nil after a reboot or on another iPhone.
   static func elapsedMs(_ a: Active) -> Double? {
     if startedElsewhere(a) { return nil }
     let now = monotonicMs()
-    return now < a.startMono ? nil : now - a.startMono
+    if now < a.startMono { return nil }
+    return max(0, now - a.startMono - (a.pausedTotalMs ?? 0) - currentPauseMs(a))
+  }
+
+  /// Length of the current pause. It never passes the limit, so after that focus time counts again.
+  private static func currentPauseMs(_ a: Active) -> Double {
+    guard let since = a.pausedAtMono else { return 0 }
+    let left = max(0, (a.pauseLimitMs ?? 0) - (a.pausedTotalMs ?? 0))
+    return min(max(0, monotonicMs() - since), left)
+  }
+
+  /// Pause time this session has left.
+  static func pauseLeftMs(_ a: Active) -> Double {
+    max(0, (a.pauseLimitMs ?? 0) - (a.pausedTotalMs ?? 0) - currentPauseMs(a))
+  }
+
+  static func isPaused(_ a: Active) -> Bool { a.pausedAtMono != nil && pauseLeftMs(a) > 0 }
+
+  static func withoutPause(_ a: Active) -> Active {
+    var b = a
+    b.pausedTotalMs = (a.pausedTotalMs ?? 0) + currentPauseMs(a)
+    b.pausedAtMono = nil
+    return b
+  }
+
+  /// Time on the clock until the session ends: a running pause is used up first.
+  static func untilEndMs(_ a: Active) -> Double {
+    remainingMs(a) + (isPaused(a) ? pauseLeftMs(a) : 0)
   }
 
   static func remainingMs(_ a: Active) -> Double {
@@ -112,17 +153,24 @@ enum ClutchShared {
   }
 
   /// Bring the stored state up to date. Returns the session if it still runs.
-  /// `toleranceMs` lets the monitor extension accept a schedule that fires a little early.
+  /// `toleranceMs` lets the monitor extension accept a schedule that fires a little early,
+  /// `pauseToleranceMs` does the same for the end of a pause.
   @discardableResult
-  static func reconcile(toleranceMs: Double = 0) -> Active? {
+  static func reconcile(toleranceMs: Double = 0, pauseToleranceMs: Double = 0) -> Active? {
     guard var a = loadActive() else { return nil }
     guard let elapsed = elapsedMs(a) else {
       finish(a, outcome: "interrupted", elapsedMs: a.heartbeatElapsedMs)
       return nil
     }
-    if elapsed + toleranceMs >= a.plannedMs {
+    if elapsed + (isPaused(a) ? 0 : toleranceMs) >= a.plannedMs {
       finish(a, outcome: "completed", elapsedMs: a.plannedMs)
       return nil
+    }
+    if a.pausedAtMono != nil, pauseLeftMs(a) <= pauseToleranceMs {
+      // The pause ran out: the session goes on by itself.
+      a = withoutPause(a)
+      saveActive(a)
+      applyShields(blockListId: a.blockListId)
     }
     if elapsed - a.heartbeatElapsedMs >= 60_000 {
       a.heartbeatElapsedMs = elapsed
@@ -148,6 +196,25 @@ enum ClutchShared {
     saveFinished(list)
     saveActive(nil)
     store.clearAllSettings()
+  }
+
+  // MARK: blocking
+
+  static func selectionKey(_ id: String) -> String { "selection.\(id)" }
+
+  static func loadSelection(_ id: String) -> FamilyActivitySelection? {
+    guard let data = defaults?.data(forKey: selectionKey(id)) else { return nil }
+    return try? PropertyListDecoder().decode(FamilyActivitySelection.self, from: data)
+  }
+
+  static func applyShields(blockListId: String) {
+    let store = ClutchShared.store
+    store.clearAllSettings()
+    guard let s = loadSelection(blockListId) else { return }
+    store.shield.applications = s.applicationTokens.isEmpty ? nil : s.applicationTokens
+    store.shield.applicationCategories = s.categoryTokens.isEmpty ? nil : .specific(s.categoryTokens)
+    store.shield.webDomains = s.webDomainTokens.isEmpty ? nil : s.webDomainTokens
+    store.shield.webDomainCategories = s.categoryTokens.isEmpty ? nil : .specific(s.categoryTokens)
   }
 
   // MARK: finished queue

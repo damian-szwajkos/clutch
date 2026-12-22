@@ -31,7 +31,7 @@ class BlockActivity : Activity() {
     super.onCreate(savedInstanceState)
     val store = SessionStore(this)
     val active = store.reconcile()
-    if (active == null) {
+    if (active == null || store.isPaused(active)) {
       finish()
       return
     }
@@ -47,8 +47,10 @@ class BlockActivity : Activity() {
   override fun onResume() {
     super.onResume()
     isShowing = true
-    // The session may have ended while this screen was in the background.
-    if (SessionStore(this).reconcile() == null) finish()
+    // The session may have ended or paused while this screen was in the background.
+    val store = SessionStore(this)
+    val active = store.reconcile()
+    if (active == null || store.isPaused(active)) finish()
   }
 
   override fun onPause() {

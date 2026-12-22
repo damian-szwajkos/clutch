@@ -124,6 +124,19 @@ export default function Dev() {
             ? t.dev.running(runningDragon ? nameOf(runningDragon) : '?', Math.floor(secondsLeft / 60), secondsLeft % 60)
             : t.dev.notRunning}
         </T>
+        {running?.pausedUntil && now < running.pausedUntil ? (
+          <T variant="small">{t.dev.paused(Math.ceil((running.pausedUntil - now) / 1000))}</T>
+        ) : null}
+        {running && runningDragon ? (
+          <PixelButton
+            small
+            label={t.dev.tapEgg}
+            onPress={() => {
+              close();
+              begin(runningDragon.id);
+            }}
+          />
+        ) : null}
         <T variant="label">{t.dev.speed}</T>
         <View style={styles.row}>
           {TEST_SPEEDS.map((s) => (
