@@ -16,6 +16,7 @@ import { devAddHistory, devAddMinutes, devAddSamples, devJumpToStage, setTestSpe
 import { useClutch } from '@/state/ClutchProvider';
 import { space } from '@/theme';
 import { Button } from '@/ui/Button';
+import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 import { T } from '@/ui/Text';
 import { Tile } from '@/ui/Tile';
@@ -25,7 +26,12 @@ const BOOST_MINUTES = [25, 100, 500] as const;
 const OUTCOMES: readonly Outcome[] = ['completed', 'ended_early', 'interrupted'];
 const LAST_SECONDS = 30;
 
-const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
+/** To what the change is about: the session it was opened from, or the nest, past Settings. */
+const leave = (running: boolean) => {
+  if (running && router.canGoBack()) router.back();
+  else if (router.canDismiss()) router.dismissAll();
+  else router.replace('/');
+};
 const nameOf = (d: Dragon) => d.name ?? `${kindOf(d.kind).name} ${d.eggId.slice(0, 4)}`;
 
 /** Test panel, developer builds only: change time, XP, eggs and data by hand. */
@@ -72,6 +78,7 @@ export default function Dev() {
   if (!__DEV__) return <Redirect href="/" />;
 
   const running = tap.kind === 'running' ? tap : null;
+  const close = () => leave(!!running);
   const secondsLeft = running ? Math.max(0, Math.ceil((running.endsAt - now) / 1000)) : 0;
   const runningDragon = running ? dragons.find((d) => d.id === running.dragonId) : null;
 
@@ -119,12 +126,7 @@ export default function Dev() {
 
   return (
     <Screen scroll>
-      <View style={styles.header}>
-        <T variant="title" accessibilityRole="header">
-          {t.dev.title}
-        </T>
-        <Button small variant="quiet" label={t.dev.close} onPress={close} />
-      </View>
+      <Header title={t.dev.title} />
 
       <Section title={t.dev.session}>
         <T variant="small">
@@ -340,7 +342,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   box: { gap: space.s },
   row: { flexDirection: 'row', gap: space.s },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },

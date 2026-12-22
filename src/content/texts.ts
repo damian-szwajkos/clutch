@@ -89,7 +89,6 @@ export const t = {
     toNextLevel: 'To the next level',
     toHatch: 'Until it hatches',
     thisWeek: 'This week',
-    devButton: 'Test panel',
   },
 
   start: {
@@ -232,14 +231,24 @@ export const t = {
     connectHint: ios
       ? 'Hold your iPhone to the new egg.'
       : 'Tap your phone on the new egg. It shows up here at level 1.',
-    export: 'Share session list',
-    exportEmpty: 'No sessions yet.',
     current: 'In the nest',
+  },
+
+  settings: {
+    title: 'Settings',
+    exportEmpty: 'No sessions yet.',
+    rows: {
+      apps: { title: 'Apps to block', body: 'What stays shut while you focus.' },
+      setup: { title: 'Setup', body: 'The permissions Clutch needs.' },
+      backup: { title: 'Backup and restore', body: 'Keep your dragons safe in a file.' },
+      sessions: { title: 'Share session list', body: 'Every session as text.' },
+      /** Developer builds only. */
+      dev: { title: 'Test panel', body: 'Speed, XP, stages, eggs and sample data. Only in development builds.' },
+    },
   },
 
   backup: {
     title: 'Backup',
-    open: 'Backup and restore',
     intro:
       'Your dragons live only on this phone. Save a backup file and keep it somewhere safe, so a new or wiped phone can get them back.',
     last: (when: string) => `Last backup: ${when}.`,
@@ -330,7 +339,6 @@ export const t = {
   /** Test panel, developer builds only. */
   dev: {
     title: 'Test panel',
-    close: 'Close',
     session: 'Session',
     notRunning: 'No session is running. The speed also counts for the next one.',
     running: (name: string, m: number, s: number) => `${name}: ${m} min ${s} s left`,

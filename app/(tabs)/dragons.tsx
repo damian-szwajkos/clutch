@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { Platform, Pressable, Share, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { kindOf, labelOf, lookSprite } from '@/content/dragons';
 import { t } from '@/content/texts';
-import { allSessions, type Dragon } from '@/db/repo';
+import type { Dragon } from '@/db/repo';
 import { levelForXp } from '@/domain/progress';
 import { levelProgress } from '@/domain/rules';
 import { useClutch } from '@/state/ClutchProvider';
@@ -13,29 +13,6 @@ import { Screen } from '@/ui/Screen';
 import { Sprite } from '@/ui/Sprite';
 import { T } from '@/ui/Text';
 import { Tile } from '@/ui/Tile';
-
-/** Every session as tab-separated text, for the two-week user test. */
-async function exportSessions(say: (s: string) => void) {
-  const rows = await allSessions();
-  if (!rows.length) return say(t.dragons.exportEmpty);
-  const header = 'session_id\tdragon\tkind\tplanned_min\tstarted_at_utc\tutc_offset_min\tended_at_utc\toutcome\txp\tfocus_min\tpaused_s';
-  const lines = rows.map((r) =>
-    [
-      r.id,
-      r.dragon_name ?? '',
-      r.kind,
-      r.planned_minutes,
-      new Date(r.started_at).toISOString(),
-      r.utc_offset_min,
-      new Date(r.ended_at).toISOString(),
-      r.outcome,
-      r.xp_awarded,
-      r.focus_minutes,
-      Math.round(r.paused_ms / 1000),
-    ].join('\t'),
-  );
-  await Share.share({ title: 'clutch-sessions.tsv', message: [header, ...lines].join('\n') });
-}
 
 export default function Dragons() {
   const { dragons, current, scan, say, setCurrent } = useClutch();
@@ -69,9 +46,6 @@ export default function Dragons() {
       <T variant="small" style={styles.note}>
         {t.dragons.another} {t.dragons.anotherBody}
       </T>
-      <Button variant="quiet" small label={t.backup.open} onPress={() => router.push('/backup')} />
-      <Button variant="quiet" small label={t.dragons.export} onPress={() => exportSessions(say)} />
-      <Button variant="quiet" small label={t.setup.title} onPress={() => router.push('/setup')} />
     </Screen>
   );
 }

@@ -10,6 +10,7 @@ import { getSetting, setSetting } from '@/db/repo';
 import { BACKUP_MIME_TYPE, backupFileName, parseBackup, serializeBackup, type Backup } from '@/domain/backup';
 import { useClutch } from '@/state/ClutchProvider';
 import { Button } from '@/ui/Button';
+import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 import { T } from '@/ui/Text';
 import { Tile } from '@/ui/Tile';
@@ -97,9 +98,7 @@ export default function BackupScreen() {
 
   return (
     <Screen scroll>
-      <T variant="title" accessibilityRole="header">
-        {t.backup.title}
-      </T>
+      <Header title={t.backup.title} />
       <T>{t.backup.intro}</T>
       <Tile>
         <T variant="small">{lastAt ? t.backup.last(fmtDate(lastAt)) : t.backup.never}</T>

@@ -22,6 +22,7 @@ import { localDay, weekMinutes, weekStart } from '@/domain/stats';
 import { useClutch } from '@/state/ClutchProvider';
 import { colors, space } from '@/theme';
 import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
 import { ProgressBar, Steps } from '@/ui/Progress';
 import { NestScene } from '@/ui/Scene';
 import { Sheet } from '@/ui/Sheet';
@@ -75,7 +76,7 @@ export default function Nest() {
             <View style={styles.headerText}>
               {current ? <Title dragon={current} /> : <T variant="title">{t.nest.noDragons}</T>}
             </View>
-            {__DEV__ ? <Button small variant="light" label={t.nest.devButton} onPress={() => router.push('/dev')} /> : null}
+            <IconButton icon="settings" label={t.settings.title} onPress={() => router.push('/settings')} />
           </View>
         }
       />
