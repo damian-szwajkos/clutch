@@ -34,6 +34,8 @@ struct StartRequestRecord: Record {
   @Field var blockScreen: BlockScreenRecord = BlockScreenRecord()
   @Field var runningNotice: NoticeRecord = NoticeRecord()
   @Field var finishNotice: NoticeRecord = NoticeRecord()
+  @Field var resumeNotice: NoticeRecord = NoticeRecord()
+  @Field var pauseLimitMs: Double = 0
 }
 
 final class AlreadyRunningException: Exception {
@@ -45,6 +47,7 @@ final class AlreadyRunningException: Exception {
 /// the session on time while Clutch is closed.
 public class ClutchNativeModule: Module {
   private static let finishNotificationId = "clutch.finish"
+  private static let pauseNotificationId = "clutch.pause"
 
   public func definition() -> ModuleDefinition {
     Name("ClutchNative")
@@ -109,7 +112,7 @@ public class ClutchNativeModule: Module {
         promise.resolve(Self.pickedCount(blockListId))
         return
       }
-      let initial = Self.loadSelection(blockListId) ?? FamilyActivitySelection()
+      let initial = ClutchShared.loadSelection(blockListId) ?? FamilyActivitySelection()
       var host: UIViewController?
       let view = AppPickerView(selection: initial) { result in
         if let result = result {
@@ -149,25 +152,49 @@ public class ClutchNativeModule: Module {
         startMono: ClutchShared.monotonicMs(),
         deviceId: ClutchShared.currentDeviceId(),
         heartbeatElapsedMs: 0,
+        pausedAtMono: nil,
+        pausedTotalMs: 0,
+        pauseLimitMs: request.pauseLimitMs,
         blockListId: request.blockListId,
         blockTitle: request.blockScreen.title,
         blockBody: request.blockScreen.body,
         blockButton: request.blockScreen.button,
         spritePath: Self.copySpriteToGroup(request.blockScreen.spriteUri),
         finishTitle: request.finishNotice.title,
-        finishBody: request.finishNotice.body
+        finishBody: request.finishNotice.body,
+        resumeTitle: request.resumeNotice.title,
+        resumeBody: request.resumeNotice.body
       )
       ClutchShared.saveActive(active)
-      Self.applyShields(blockListId: request.blockListId)
-      Self.startMonitoring(minutes: s.plannedMinutes)
-      Self.scheduleFinishNotification(active)
+      ClutchShared.applyShields(blockListId: request.blockListId)
+      Self.schedule(active)
+    }
+
+    AsyncFunction("pauseSession") { () -> Bool in
+      guard var a = ClutchShared.reconcile(), a.pausedAtMono == nil,
+        ClutchShared.pauseLeftMs(a) >= ClutchShared.minPauseMs
+      else { return false }
+      a.pausedAtMono = ClutchShared.monotonicMs()
+      ClutchShared.saveActive(a)
+      ClutchShared.store.clearAllSettings()
+      Self.schedule(a)
+      return true
+    }
+
+    AsyncFunction("resumeSession") { () -> Bool in
+      guard let paused = ClutchShared.reconcile(), paused.pausedAtMono != nil else { return false }
+      let a = ClutchShared.withoutPause(paused)
+      ClutchShared.saveActive(a)
+      ClutchShared.applyShields(blockListId: a.blockListId)
+      Self.schedule(a)
+      return true
     }
 
     AsyncFunction("endSessionEarly") {
       guard let a = ClutchShared.loadActive() else { return }
       ClutchShared.finish(a, outcome: "ended_early", elapsedMs: ClutchShared.elapsedMs(a) ?? a.heartbeatElapsedMs)
       Self.stopMonitoring()
-      UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.finishNotificationId])
+      Self.cancelNotifications()
       self.sendEvent("onSessionFinished", ["id": a.id])
     }
 
@@ -176,13 +203,18 @@ public class ClutchNativeModule: Module {
         Self.stopMonitoring()
         return nil
       }
-      return [
+      let pauseLeft = ClutchShared.pauseLeftMs(a)
+      var result: [String: Any] = [
         "id": a.id,
         "dragonId": a.dragonId,
         "plannedMinutes": a.plannedMinutes,
         "startedAt": a.startedAt,
-        "endsAt": ClutchShared.nowMs() + ClutchShared.remainingMs(a),
+        "endsAt": ClutchShared.nowMs() + ClutchShared.untilEndMs(a),
+        "pausedUntil": NSNull(),
+        "pauseLeftMs": pauseLeft,
       ]
+      if ClutchShared.isPaused(a) { result["pausedUntil"] = ClutchShared.nowMs() + pauseLeft }
+      return result
     }
 
     Function("takeFinishedSessions") { () -> [[String: Any]] in
@@ -196,6 +228,7 @@ public class ClutchNativeModule: Module {
           "endsAt": $0.endsAt,
           "endedAt": $0.endedAt,
           "elapsedMs": $0.elapsedMs,
+          "pausedMs": $0.pausedMs ?? 0,
           "outcome": $0.outcome,
         ]
       }
@@ -205,13 +238,26 @@ public class ClutchNativeModule: Module {
       ClutchShared.confirmSaved(id)
     }
 
-    Function("debugFinishNow") {
+    Function("debugFinish") { (outcome: String) in
       #if DEBUG
       guard let a = ClutchShared.loadActive() else { return }
-      ClutchShared.finish(a, outcome: "completed", elapsedMs: a.plannedMs)
+      let elapsed = outcome == "completed" ? a.plannedMs : (ClutchShared.elapsedMs(a) ?? a.heartbeatElapsedMs)
+      ClutchShared.finish(a, outcome: outcome, elapsedMs: elapsed)
       Self.stopMonitoring()
-      UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.finishNotificationId])
+      Self.cancelNotifications()
       self.sendEvent("onSessionFinished", ["id": a.id])
+      #endif
+    }
+
+    Function("debugSkip") { (ms: Double, reschedule: Bool) in
+      #if DEBUG
+      guard var a = ClutchShared.loadActive(), ClutchShared.elapsedMs(a) != nil else { return }
+      // As if `by` had passed, for the session and for a running pause.
+      let by = max(0, min(ms, ClutchShared.untilEndMs(a) - 1000))
+      a.startMono -= by
+      a.pausedAtMono = a.pausedAtMono.map { $0 - by }
+      ClutchShared.saveActive(a)
+      if reschedule { Self.schedule(a) } else { Self.scheduleNotifications(a) }
       #endif
     }
 
@@ -226,44 +272,44 @@ public class ClutchNativeModule: Module {
 
   // MARK: helpers
 
-  private static func selectionKey(_ id: String) -> String { "selection.\(id)" }
-
-  static func loadSelection(_ id: String) -> FamilyActivitySelection? {
-    guard let data = ClutchShared.defaults?.data(forKey: selectionKey(id)) else { return nil }
-    return try? PropertyListDecoder().decode(FamilyActivitySelection.self, from: data)
-  }
-
   static func saveSelection(_ selection: FamilyActivitySelection, for id: String) {
     if let data = try? PropertyListEncoder().encode(selection) {
-      ClutchShared.defaults?.set(data, forKey: selectionKey(id))
+      ClutchShared.defaults?.set(data, forKey: ClutchShared.selectionKey(id))
     }
   }
 
   static func pickedCount(_ id: String) -> Int {
-    guard let s = loadSelection(id) else { return 0 }
+    guard let s = ClutchShared.loadSelection(id) else { return 0 }
     return s.applicationTokens.count + s.categoryTokens.count + s.webDomainTokens.count
   }
 
-  static func applyShields(blockListId: String) {
-    let store = ClutchShared.store
-    store.clearAllSettings()
-    guard let s = loadSelection(blockListId) else { return }
-    store.shield.applications = s.applicationTokens.isEmpty ? nil : s.applicationTokens
-    store.shield.applicationCategories = s.categoryTokens.isEmpty ? nil : .specific(s.categoryTokens)
-    store.shield.webDomains = s.webDomainTokens.isEmpty ? nil : s.webDomainTokens
-    store.shield.webDomainCategories = s.categoryTokens.isEmpty ? nil : .specific(s.categoryTokens)
+  /// Plan everything that happens while Clutch is closed: the end of the
+  /// session, the end of a pause, and their notifications.
+  static func schedule(_ a: ClutchShared.Active) {
+    monitor(ClutchShared.monitorName, inMs: ClutchShared.untilEndMs(a))
+    if ClutchShared.isPaused(a) {
+      monitor(ClutchShared.pauseMonitorName, inMs: ClutchShared.pauseLeftMs(a))
+    } else {
+      DeviceActivityCenter().stopMonitoring([DeviceActivityName(ClutchShared.pauseMonitorName)])
+    }
+    scheduleNotifications(a)
   }
 
-  /// The monitor extension's intervalDidEnd ends the session on time.
-  /// Screen Time needs at least 15 minutes, which every session length meets.
-  static func startMonitoring(minutes: Int) {
+  /// Wake the monitor extension after `inMs`. Screen Time needs an interval of
+  /// at least 15 minutes, so for less the interval starts at that moment
+  /// instead of ending then. The extension treats both the same.
+  static func monitor(_ activity: String, inMs: Double) {
     let center = DeviceActivityCenter()
-    let name = DeviceActivityName(ClutchShared.monitorName)
+    let name = DeviceActivityName(activity)
     center.stopMonitoring([name])
-    let calendar = Calendar.current
-    let start = Date()
-    let end = start.addingTimeInterval(TimeInterval(minutes * 60))
+    let minimum: TimeInterval = 15 * 60
+    let now = Date()
+    let moment = now.addingTimeInterval(inMs / 1000)
+    let endsThen = inMs / 1000 >= minimum
+    let start = endsThen ? now : moment
+    let end = endsThen ? moment : moment.addingTimeInterval(minimum + 60)
     let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+    let calendar = Calendar.current
     let schedule = DeviceActivitySchedule(
       intervalStart: calendar.dateComponents(parts, from: start),
       intervalEnd: calendar.dateComponents(parts, from: end),
@@ -272,23 +318,40 @@ public class ClutchNativeModule: Module {
     do {
       try center.startMonitoring(name, during: schedule)
     } catch {
-      // The app still ends the session when it is next opened.
+      // The app still catches up when it is next opened.
       NSLog("Clutch: could not start the Screen Time schedule: \(error)")
     }
   }
 
   static func stopMonitoring() {
-    DeviceActivityCenter().stopMonitoring([DeviceActivityName(ClutchShared.monitorName)])
+    DeviceActivityCenter().stopMonitoring([
+      DeviceActivityName(ClutchShared.monitorName),
+      DeviceActivityName(ClutchShared.pauseMonitorName),
+    ])
   }
 
-  static func scheduleFinishNotification(_ a: ClutchShared.Active) {
+  static func scheduleNotifications(_ a: ClutchShared.Active) {
+    notify(finishNotificationId, title: a.finishTitle, body: a.finishBody, inMs: ClutchShared.untilEndMs(a))
+    if ClutchShared.isPaused(a), let title = a.resumeTitle, let body = a.resumeBody {
+      notify(pauseNotificationId, title: title, body: body, inMs: ClutchShared.pauseLeftMs(a))
+    } else {
+      UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [pauseNotificationId])
+    }
+  }
+
+  private static func notify(_ id: String, title: String, body: String, inMs: Double) {
     let content = UNMutableNotificationContent()
-    content.title = a.finishTitle
-    content.body = a.finishBody
+    content.title = title
+    content.body = body
     content.sound = .default
-    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: a.plannedMs / 1000, repeats: false)
-    let request = UNNotificationRequest(identifier: finishNotificationId, content: content, trigger: trigger)
-    UNUserNotificationCenter.current().add(request)
+    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, inMs / 1000), repeats: false)
+    UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+  }
+
+  static func cancelNotifications() {
+    UNUserNotificationCenter.current().removePendingNotificationRequests(
+      withIdentifiers: [finishNotificationId, pauseNotificationId]
+    )
   }
 
   /// The shield extension can't read the app's files: copy the sprite into the app group.

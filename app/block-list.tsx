@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Platform, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Platform, StyleSheet, Switch, View } from 'react-native';
 import ClutchNative, { type LaunchableApp } from 'clutch-native';
 import { t } from '@/content/texts';
 import { blockListApps, setBlockListApps } from '@/db/repo';
 import { DEFAULT_BLOCK_LIST_ID } from '@/db/schema';
-import { colors, fonts, space } from '@/theme';
-import { PixelBox } from '@/ui/PixelBox';
-import { PixelButton } from '@/ui/PixelButton';
+import { colors, space } from '@/theme';
+import { Button } from '@/ui/Button';
+import { Field } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
 import { T } from '@/ui/Text';
 
@@ -24,11 +24,11 @@ function IosPicker({ listId }: { listId: string }) {
   const [count, setCount] = useState(() => ClutchNative.pickedCount(listId));
   return (
     <Screen scroll>
-      <T variant="pixel44">{t.blockList.title}</T>
+      <T variant="title">{t.blockList.title}</T>
       <T>{t.blockList.iosBody}</T>
       <T variant="textBold">{t.blockList.iosCount(count)}</T>
-      <PixelButton label={t.blockList.iosPick} onPress={async () => setCount(await ClutchNative.pickApps(listId))} />
-      <PixelButton variant="quiet" small label={t.common.done} onPress={() => router.back()} />
+      <Button label={t.blockList.iosPick} onPress={async () => setCount(await ClutchNative.pickApps(listId))} />
+      <Button variant="quiet" small label={t.common.done} onPress={() => router.back()} />
     </Screen>
   );
 }
@@ -60,20 +60,11 @@ function AndroidList({ listId }: { listId: string }) {
 
   return (
     <Screen style={styles.pad}>
-      <T variant="pixel44">{t.blockList.title}</T>
-      <PixelBox style={styles.search}>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t.blockList.search}
-          placeholderTextColor={colors.grey}
-          style={styles.input}
-          accessibilityLabel={t.blockList.search}
-        />
-      </PixelBox>
+      <T variant="title">{t.blockList.title}</T>
+      <Field value={query} onChangeText={setQuery} placeholder={t.blockList.search} accessibilityLabel={t.blockList.search} />
       <T variant="small">{t.blockList.never}</T>
       {apps === null ? (
-        <ActivityIndicator color={colors.ink} />
+        <ActivityIndicator color={colors.teal} />
       ) : (
         <FlatList
           data={shown}
@@ -89,13 +80,15 @@ function AndroidList({ listId }: { listId: string }) {
               <Switch
                 value={picked.has(item.packageName)}
                 onValueChange={(on) => toggle(item.packageName, on)}
+                trackColor={{ true: colors.teal, false: colors.track }}
+                thumbColor={colors.white}
                 accessibilityLabel={item.label}
               />
             </View>
           )}
         />
       )}
-      <PixelButton label={t.common.done} onPress={() => router.back()} />
+      <Button label={t.common.done} onPress={() => router.back()} />
     </Screen>
   );
 }
@@ -103,9 +96,7 @@ function AndroidList({ listId }: { listId: string }) {
 const styles = StyleSheet.create({
   pad: { padding: space.l, gap: space.s },
   flex: { flex: 1 },
-  search: { paddingHorizontal: 12 },
-  input: { fontFamily: fonts.body, fontSize: 16, color: colors.ink, paddingVertical: 10 },
   list: { flex: 1 },
-  icon: { width: 40, height: 40 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: space.m, borderBottomWidth: 2, borderBottomColor: colors.white },
+  icon: { width: 40, height: 40, borderRadius: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: space.m, borderBottomWidth: 2, borderBottomColor: colors.soft },
 });

@@ -1,33 +1,36 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { BackHandler, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Image, Modal, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ClutchNative, { type ActiveSession } from 'clutch-native';
-import { SCENE, sprite, spriteNames } from '@/content/artPack';
-import { lcdSprite, stageOf } from '@/content/dragons';
+import { sprite, spriteNames } from '@/content/artPack';
+import { lookSprite, stageOf, whoOf } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { xpForSession } from '@/domain/progress';
-import { focusBlocks } from '@/domain/rules';
-import { canConfirmEnd } from '@/domain/session';
-import { devAddMinutes } from '@/session/dev';
+import { canConfirmEnd, canPause, focusLeftMs, isPaused } from '@/domain/session';
+import { nextTestSpeed } from '@/domain/devtools';
+import { setTestSpeed, useTestSpeed } from '@/session/dev';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, space } from '@/theme';
-import { PixelBox } from '@/ui/PixelBox';
-import { PixelButton } from '@/ui/PixelButton';
-import { ProgressBlocks } from '@/ui/ProgressBlocks';
-import { snapArtScale, Sprite } from '@/ui/Sprite';
+import { colors, fonts, space } from '@/theme';
+import { Button } from '@/ui/Button';
+import { Ring } from '@/ui/Progress';
+import { Sheet } from '@/ui/Sheet';
+import { Sprite } from '@/ui/Sprite';
 import { T } from '@/ui/Text';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** The quiet green LCD. All colour drops away while a session runs. */
+/** A quiet night: a dark sky, one ring with the time and the dragon, nothing else. */
 export default function Focus() {
-  const { tap, dragons, dispatch, sync, scan, refresh } = useClutch();
+  const { tap, dragons, dispatch, sync, scan } = useClutch();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const speed = useTestSpeed();
   const [now, setNow] = useState(Date.now());
   const [session, setSession] = useState<ActiveSession | null>(() => ClutchNative.getActiveSession());
   const [blockingOff, setBlockingOff] = useState(false);
+  const [stage, setStage] = useState(0);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 250);
@@ -59,90 +62,97 @@ export default function Focus() {
   const dragon = dragons.find((d) => d.id === dragonId);
   if (!dragon || !session) return <View style={styles.fill} />;
 
-  const endsAt = session.endsAt;
-  const left = Math.max(0, endsAt - now);
+  // The tap state is synced more often than `session` when the test speed is on.
+  const endsAt = tap.kind === 'running' ? tap.endsAt : session.endsAt;
+  const paused = isPaused(tap, now);
+  const pausedUntil = tap.kind === 'running' ? tap.pausedUntil : null;
+  const left = focusLeftMs({ endsAt, pausedUntil }, now);
   const elapsed = Math.max(0, session.plannedMinutes * 60_000 - left);
-  const blocks = focusBlocks(session.plannedMinutes);
-  const filled = Math.floor(elapsed / 60_000 / blocks.minutesPerBlock);
   const xp = xpForSession(elapsed, session.plannedMinutes);
   const isEgg = stageOf(dragon) === 'egg';
   const minutes = Math.floor(left / 60_000);
   const seconds = Math.floor((left % 60_000) / 1000);
-  const s = snapArtScale(width / SCENE.width, 'fit');
 
   const asking = tap.kind === 'running' && tap.endAvailableAt !== null;
+  const pauseReady = canPause(tap, now);
+  const pauseMinutes = tap.kind === 'running' ? Math.floor(tap.pauseLeftMs / 60_000) : 0;
+  const pauseSeconds = paused ? Math.ceil((pausedUntil! - now) / 1000) : 0;
   const endReady = canConfirmEnd(tap, now);
   const waitSeconds = tap.kind === 'running' && tap.endAvailableAt ? Math.ceil((tap.endAvailableAt - now) / 1000) : 0;
 
+  const ring = Math.min(300, width * 0.77, height * 0.355);
+
   return (
-    <View style={[styles.fill, { paddingTop: insets.top + space.m }]}>
-      <View style={styles.pad}>
-        <T variant="pixel29" style={styles.ink}>
-          {isEgg ? t.focus.titleEgg : t.focus.titleDragon(dragon.name ?? '')}
+    <View style={[styles.fill, { paddingTop: insets.top + space.s }]}>
+      <StatusBar style="light" />
+      <Image source={sprite(spriteNames.sceneFocus).source} style={styles.sky} resizeMode="cover" />
+      <View style={styles.top}>
+        <T variant="headline" style={styles.title} numberOfLines={1} adjustsFontSizeToFit accessibilityRole="header">
+          {paused ? t.focus.pausedTitle(whoOf(dragon)) : isEgg ? t.focus.titleEgg : t.focus.titleDragon(whoOf(dragon))}
         </T>
-        <T variant="timer" accessibilityLabel={`${minutes} minutes ${seconds} seconds left`}>
-          {pad(minutes)}:{pad(seconds)}
-        </T>
-        <ProgressBlocks
-          count={blocks.count}
-          filled={filled}
-          fill={colors.lcdInk}
-          empty={colors.lcd}
-          border={colors.lcdInk}
-          height={16}
-          gap={2}
-        />
-        <T variant="label" style={styles.ink}>
-          {t.focus.soFar(xp, blocks.minutesPerBlock)}
-        </T>
+        <Ring size={ring} stroke={ring * 0.053} fraction={elapsed / (session.plannedMinutes * 60_000)} track={colors.nightSoft}>
+          <Text
+            style={[styles.timer, { fontSize: ring * 0.29, lineHeight: ring * 0.32 }]}
+            allowFontScaling={false}
+            accessibilityLabel={`${minutes} minutes ${seconds} seconds left`}
+          >
+            {pad(minutes)}:{pad(seconds)}
+          </Text>
+          <T variant="label" style={styles.white}>
+            {t.focus.soFar(xp)}
+          </T>
+        </Ring>
+        {paused ? (
+          <T variant="textBold" style={[styles.white, styles.center]} accessibilityLiveRegion="polite">
+            {t.focus.pausedBody(`${Math.floor(pauseSeconds / 60)}:${pad(pauseSeconds % 60)}`)}
+          </T>
+        ) : null}
         {blockingOff ? (
-          <T variant="textBold" style={styles.ink}>
+          <T variant="textBold" style={[styles.white, styles.center]}>
             {t.focus.blockingOff}
           </T>
         ) : null}
       </View>
 
-      <View style={styles.stage}>
-        <Sprite sprite={lcdSprite(dragon)} maxHeight={200} maxWidth={width * 0.7} bob />
-        <Sprite sprite={sprite(spriteNames.sceneLcdHills)} scale={s} style={styles.hills} />
+      <View style={styles.stage} onLayout={(e) => setStage(e.nativeEvent.layout.height)}>
+        {stage > 0 ? <Sprite sprite={lookSprite(dragon)} maxHeight={Math.min(226, stage)} maxWidth={width * 0.7} bob={!paused} /> : null}
       </View>
 
-      <View style={[styles.pad, styles.bottom, { paddingBottom: insets.bottom + space.m }]}>
-        <T variant="small" style={styles.ink}>
-          {t.focus.needToStop}
-        </T>
-        {Platform.OS === 'ios' ? <PixelButton variant="lcd" small label={t.tap.scanButton} onPress={scan} /> : null}
+      <View style={[styles.bottom, { paddingBottom: insets.bottom + space.s }]}>
+        {Platform.OS === 'ios' ? (
+          <Button variant="light" label={paused ? t.focus.continueButton : t.focus.scanToStop} onPress={scan} />
+        ) : paused ? null : (
+          <T variant="textBold" style={[styles.white, styles.center]}>
+            {t.focus.needToStop}
+          </T>
+        )}
         {__DEV__ ? (
           <View style={styles.devRow}>
-            {isEgg ? (
-              <PixelButton
-                variant="lcd"
-                small
-                style={styles.flex}
-                label={t.focus.devSkipAhead}
-                onPress={() => devAddMinutes(dragon.id, 50).then(refresh)}
-              />
-            ) : null}
-            <PixelButton variant="lcd" small style={styles.flex} label={t.focus.devSkipEnd} onPress={() => ClutchNative.debugFinishNow()} />
+            <Button variant="night" small style={styles.dev} label={t.focus.devSpeed(speed)} onPress={() => setTestSpeed(nextTestSpeed(speed))} />
+            <Button variant="night" small style={styles.dev} label={t.focus.devSkipEnd} onPress={() => ClutchNative.debugFinish('completed')} />
+            <Button variant="night" small style={styles.dev} label={t.focus.devPanel} onPress={() => router.push('/dev')} />
           </View>
         ) : null}
       </View>
 
       <Modal visible={asking} transparent animationType="fade" onRequestClose={() => dispatch({ type: 'dismissEnd' })}>
         <View style={styles.scrim}>
-          <PixelBox background={colors.lcd} borderColor={colors.lcdInk} style={styles.dialog}>
-            <T variant="pixel34" style={styles.ink}>
+          <Sheet style={[styles.dialog, { paddingBottom: insets.bottom + space.m }]}>
+            <T variant="headline" accessibilityRole="header">
               {t.focus.endTitle}
             </T>
-            <T style={styles.ink}>{t.focus.endBody}</T>
-            <PixelButton
-              variant="lcd"
+            <T style={styles.dialogText}>
+              {pauseReady ? t.focus.pauseBody : t.focus.pauseUsed} {t.focus.endBody}
+            </T>
+            <Button disabled={!pauseReady} label={t.focus.pauseButton(pauseMinutes)} onPress={() => dispatch({ type: 'pause', at: Date.now() })} />
+            <Button
+              variant="dark"
               disabled={!endReady}
               label={endReady ? t.focus.endButton : t.focus.endWait(Math.max(0, waitSeconds))}
               onPress={() => dispatch({ type: 'confirmEnd', at: Date.now() })}
             />
-            <PixelButton variant="quiet" small label={t.focus.keepGoing} onPress={() => dispatch({ type: 'dismissEnd' })} />
-          </PixelBox>
+            <Button variant="plain" small label={t.focus.keepGoing} onPress={() => dispatch({ type: 'dismissEnd' })} />
+          </Sheet>
         </View>
       </Modal>
     </View>
@@ -150,14 +160,18 @@ export default function Focus() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.lcd },
-  flex: { flex: 1 },
-  pad: { paddingHorizontal: space.l, gap: space.s },
-  ink: { color: colors.lcdInk },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  hills: { marginTop: -24 },
-  bottom: { borderTopWidth: 3, borderTopColor: colors.lcdInk, paddingTop: space.m, backgroundColor: colors.lcd },
+  fill: { flex: 1, backgroundColor: colors.night },
+  white: { color: colors.white },
+  center: { textAlign: 'center' },
+  sky: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  top: { alignItems: 'center', paddingHorizontal: space.l, gap: space.m },
+  title: { color: colors.white, fontSize: 26, lineHeight: 30 },
+  timer: { fontFamily: fonts.title, color: colors.white, fontVariant: ['tabular-nums'] },
+  stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', marginVertical: space.m },
+  bottom: { paddingHorizontal: space.l, gap: space.s },
   devRow: { flexDirection: 'row', gap: space.s },
-  scrim: { flex: 1, backgroundColor: 'rgba(38,52,27,0.6)', justifyContent: 'center', padding: space.l },
-  dialog: { padding: space.l, gap: space.m },
+  dev: { flex: 1, paddingHorizontal: 8 },
+  scrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
+  dialog: { gap: 12 },
+  dialogText: { color: colors.muted, marginBottom: 6 },
 });

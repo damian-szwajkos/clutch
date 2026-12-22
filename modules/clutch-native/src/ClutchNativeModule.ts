@@ -6,6 +6,7 @@ import type {
   FinishedSession,
   LaunchableApp,
   NativePermissions,
+  Outcome,
   PermissionKey,
   StartRequest,
 } from './ClutchNative.types';
@@ -31,13 +32,23 @@ declare class ClutchNativeModule extends NativeModule<ClutchNativeEvents> {
 
   startSession(request: StartRequest): Promise<void>;
   endSessionEarly(): Promise<void>;
+  /** Stop the clock and unblock the apps. False if nothing runs or the pause time is used up. */
+  pauseSession(): Promise<boolean>;
+  /** Go on and block the apps again. By itself this happens when the pause time is used up. */
+  resumeSession(): Promise<boolean>;
   getActiveSession(): ActiveSession | null;
   /** Finished sessions not yet confirmed. Kept until confirmSaved. */
   takeFinishedSessions(): FinishedSession[];
   confirmSaved(sessionId: string): void;
 
-  /** Developer builds only: finish the running session now, as completed. */
-  debugFinishNow(): void;
+  /** Developer builds only: end the running session now, with this outcome. */
+  debugFinish(outcome: Outcome): void;
+  /**
+   * Developer builds only: let the running session skip ahead by `ms`, always
+   * leaving a second so it ends the normal way. `reschedule` also moves the
+   * iOS block's end to the new time; Android always follows.
+   */
+  debugSkip(ms: number, reschedule: boolean): void;
 }
 
 export default requireNativeModule<ClutchNativeModule>('ClutchNative');

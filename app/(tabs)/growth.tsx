@@ -1,16 +1,19 @@
 import { StyleSheet, View } from 'react-native';
-import { STAGE_NAMES, stageOf, stageSprite } from '@/content/dragons';
+import { kindOf, STAGE_NAMES, stageOf, stageSprite } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { levelForXp, xpForLevel } from '@/domain/progress';
 import { STAGE_FROM_LEVEL, STAGE_ORDER } from '@/domain/rules';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, space } from '@/theme';
-import { PixelBox } from '@/ui/PixelBox';
+import { colors, radius, space } from '@/theme';
 import { Screen } from '@/ui/Screen';
 import { Sprite } from '@/ui/Sprite';
 import { T } from '@/ui/Text';
 
-/** All stages. Future stages stay grey. */
+/** The art grows with the stage. The stage the dragon is in is drawn bigger. */
+const ART_HEIGHT = { egg: 76, sootling: 86, scorchet: 94, cindrake: 98, highwyrm: 104 } as const;
+const HERE = 1.35;
+
+/** All stages. Future stages are only a shadow. */
 export default function Growth() {
   const { current } = useClutch();
   const kind = current?.kind ?? 'ember';
@@ -20,8 +23,8 @@ export default function Growth() {
   const level = levelForXp(xp);
 
   return (
-    <Screen scroll edges={['top']}>
-      <T variant="pixel44" accessibilityRole="header">
+    <Screen scroll edges={['top']} style={styles.list}>
+      <T variant="title" accessibilityRole="header" style={styles.title}>
         {t.growth.title}
       </T>
       {STAGE_ORDER.map((stage, i) => {
@@ -38,26 +41,30 @@ export default function Growth() {
             ? t.growth.toGo(minutesToGo)
             : t.growth.passed;
         return (
-          <PixelBox
+          <View
             key={stage}
-            background={isHere ? colors.yellow : colors.white}
-            style={styles.row}
+            accessible
             accessibilityState={{ selected: isHere }}
+            style={[styles.row, isHere && [styles.here, { backgroundColor: kindOf(kind).tile }]]}
           >
             <View style={styles.art}>
               <Sprite
                 sprite={stageSprite(kind, stage, current?.sex ?? null)}
-                maxWidth={64}
-                maxHeight={56}
-                tint={future ? colors.grey : undefined}
+                maxWidth={124}
+                maxHeight={ART_HEIGHT[stage] * (isHere ? HERE : 1)}
+                tint={future ? colors.shadow : undefined}
               />
             </View>
             <View style={styles.text}>
-              <T variant="pixel29">{STAGE_NAMES[stage]}</T>
+              <T variant="heading" style={isHere && styles.hereName}>
+                {STAGE_NAMES[stage]}
+              </T>
               <T variant="label">{t.growth.levels(from, nextFrom)}</T>
-              <T variant="small">{detail}</T>
+              <T variant="small" style={isHere && styles.hereText}>
+                {detail}
+              </T>
             </View>
-          </PixelBox>
+          </View>
         );
       })}
     </Screen>
@@ -65,7 +72,12 @@ export default function Growth() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.m },
-  art: { width: 64, alignItems: 'center' },
-  text: { flex: 1, gap: 2 },
+  list: { gap: 2 },
+  title: { marginHorizontal: 4, marginBottom: 10 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 108, borderRadius: radius.tile, paddingHorizontal: 14 },
+  here: { minHeight: 148, paddingVertical: 8 },
+  art: { width: 124, alignItems: 'center' },
+  text: { flex: 1, gap: 1 },
+  hereName: { fontSize: 26, lineHeight: 30 },
+  hereText: { color: colors.ink },
 });

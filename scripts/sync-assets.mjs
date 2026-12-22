@@ -2,7 +2,7 @@
 /**
  * Copies an art pack into the app and generates the sprite registry.
  *
- *   npm run assets                      # from docs/assets/sprites
+ *   npm run assets                      # from docs/assets/ludo/sprites
  *   npm run assets -- path/to/sprites   # from another folder
  *
  * Every PNG becomes a key (its file name without .png) in
@@ -15,7 +15,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const source = path.resolve(process.argv[2] ?? path.join(root, 'docs/assets/sprites'));
+const source = path.resolve(process.argv[2] ?? path.join(root, 'docs/assets/ludo/sprites'));
 const target = path.join(root, 'assets/sprites');
 const registry = path.join(root, 'src/content/sprites.generated.ts');
 const SKIP = /^later-/;

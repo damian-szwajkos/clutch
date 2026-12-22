@@ -12,6 +12,7 @@
  *   never copied over, and level and stage still come from XP.
  * - Restored sessions count as seen: no celebrations for old news.
  */
+import { XP_PER_MINUTE } from './progress';
 import { pickSex, isHatched, type Sex } from './rules';
 import { OUTCOMES, type Outcome } from './outcome';
 
@@ -45,6 +46,9 @@ export type BackupSession = {
   outcome: Outcome;
   xp_awarded: number;
   seen_at: number | null;
+  /** Missing in files from before pauses and statistics. */
+  focus_minutes?: number;
+  paused_ms?: number;
 };
 
 export type BackupBlockList = { id: string; name: string; apps: string[] };
@@ -115,7 +119,9 @@ function validSession(s: unknown): s is BackupSession {
     isInt(s.ended_at) &&
     (OUTCOMES as readonly unknown[]).includes(s.outcome) &&
     isNat(s.xp_awarded) &&
-    intOrNull(s.seen_at)
+    intOrNull(s.seen_at) &&
+    (s.focus_minutes === undefined || isNat(s.focus_minutes)) &&
+    (s.paused_ms === undefined || isNat(s.paused_ms))
   );
 }
 
@@ -206,7 +212,7 @@ export type RestorePlan = {
   insertBlockListApps: { block_list_id: string; package_name: string }[];
   insertDragons: BackupDragon[];
   updateDragons: DragonUpdate[];
-  insertSessions: BackupSession[];
+  insertSessions: Required<BackupSession>[];
   setCurrentDragonId: string | null;
   setShortcutKey: string | null;
   summary: { newDragons: number; mergedDragons: number; newSessions: number; xpAdded: number };
@@ -254,12 +260,18 @@ export function planRestore(local: LocalState, backup: Backup, ctx: RestoreConte
   }
 
   // Sessions not on the phone yet, moved to the phone's dragon ids.
-  const insertSessions: BackupSession[] = [];
+  const insertSessions: RestorePlan['insertSessions'] = [];
   const xpGained = new Map<string, number>();
   for (const s of backup.sessions) {
     if (local.sessionIds.has(s.id)) continue;
     const dragonId = dragonIdMap.get(s.dragon_id)!;
-    insertSessions.push({ ...s, dragon_id: dragonId, seen_at: s.seen_at ?? ctx.now });
+    insertSessions.push({
+      ...s,
+      dragon_id: dragonId,
+      seen_at: s.seen_at ?? ctx.now,
+      focus_minutes: s.focus_minutes ?? Math.floor(s.xp_awarded / XP_PER_MINUTE),
+      paused_ms: s.paused_ms ?? 0,
+    });
     xpGained.set(dragonId, (xpGained.get(dragonId) ?? 0) + s.xp_awarded);
   }
 

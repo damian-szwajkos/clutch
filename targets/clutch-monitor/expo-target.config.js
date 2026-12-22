@@ -4,7 +4,7 @@ module.exports = (config) => ({
   type: 'device-activity-monitor',
   name: 'ClutchMonitor',
   deploymentTarget: '16.4',
-  frameworks: ['DeviceActivity', 'ManagedSettings'],
+  frameworks: ['FamilyControls', 'DeviceActivity', 'ManagedSettings'],
   entitlements: {
     'com.apple.developer.family-controls': true,
     'com.apple.security.application-groups': config.ios.entitlements['com.apple.security.application-groups'],

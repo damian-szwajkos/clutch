@@ -1,60 +1,47 @@
 import { Redirect, Tabs } from 'expo-router';
-import { StyleSheet, View } from 'react-native';
-import { eggIcon, stageSprite } from '@/content/dragons';
+import { StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '@/content/texts';
 import { useClutch } from '@/state/ClutchProvider';
 import { colors, fonts } from '@/theme';
-import { Sprite } from '@/ui/Sprite';
+import { TabIcon, type TabIconName } from '@/ui/TabIcon';
 
-/** Version 1 has three tabs: Nest, Dragons, Growth. */
+const icon = (name: TabIconName) =>
+  function Icon({ focused }: { focused: boolean }) {
+    return <TabIcon name={name} focused={focused} />;
+  };
+
+const BAR_HEIGHT = 66;
+
+/** Nest, Dragons and Growth from the brief, and Stats, which the owner added. */
 export default function TabsLayout() {
-  const { tap, current } = useClutch();
+  const { tap } = useClutch();
+  const insets = useSafeAreaInsets();
   // Never show the colour scene while a session runs.
   if (tap.kind === 'running') return <Redirect href="/focus" />;
-  const kind = current?.kind ?? 'ember';
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveBackgroundColor: colors.yellow,
         tabBarActiveTintColor: colors.ink,
-        tabBarInactiveTintColor: colors.ink,
-        tabBarStyle: styles.bar,
+        tabBarInactiveTintColor: colors.muted,
+        tabBarStyle: [styles.bar, { height: BAR_HEIGHT + insets.bottom }],
         tabBarLabelStyle: styles.label,
+        tabBarIconStyle: styles.icon,
         tabBarItemStyle: styles.item,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{ title: t.tabs.nest, tabBarIcon: () => <Icon sprite={eggIcon(kind)} /> }}
-      />
-      <Tabs.Screen
-        name="dragons"
-        options={{
-          title: t.tabs.dragons,
-          tabBarIcon: () => (
-            <View style={styles.pair}>
-              <Icon sprite={eggIcon('moss')} small />
-              <Icon sprite={eggIcon('ember')} small />
-            </View>
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="growth"
-        options={{ title: t.tabs.growth, tabBarIcon: () => <Icon sprite={stageSprite(kind, 'sootling', 'm')} /> }}
-      />
+      <Tabs.Screen name="index" options={{ title: t.tabs.nest, tabBarIcon: icon('nest') }} />
+      <Tabs.Screen name="dragons" options={{ title: t.tabs.dragons, tabBarIcon: icon('dragons') }} />
+      <Tabs.Screen name="growth" options={{ title: t.tabs.growth, tabBarIcon: icon('growth') }} />
+      <Tabs.Screen name="stats" options={{ title: t.tabs.stats, tabBarIcon: icon('stats') }} />
     </Tabs>
   );
 }
 
-function Icon({ sprite, small }: { sprite: ReturnType<typeof eggIcon>; small?: boolean }) {
-  return <Sprite sprite={sprite} maxHeight={small ? 20 : 26} maxWidth={small ? 16 : 30} />;
-}
-
 const styles = StyleSheet.create({
-  bar: { borderTopWidth: 3, borderTopColor: colors.ink, backgroundColor: colors.white },
-  item: { paddingTop: 6 },
-  label: { fontFamily: fonts.bodyBold, fontSize: 14 },
-  pair: { flexDirection: 'row', gap: 2 },
+  bar: { borderTopWidth: 0, elevation: 0, shadowOpacity: 0, backgroundColor: colors.white },
+  item: { paddingTop: 5 },
+  icon: { width: 60, height: 34 },
+  label: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 18 },
 });

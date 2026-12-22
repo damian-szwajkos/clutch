@@ -1,9 +1,9 @@
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ClutchNative from 'clutch-native';
-import { lookSprite, stageOf } from '@/content/dragons';
+import { dragonName, kindOf, lookSprite, stageOf, whoOf } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { blockListApps, effectiveBlockListId } from '@/db/repo';
 import { DEFAULT_BLOCK_LIST_ID } from '@/db/schema';
@@ -11,22 +11,27 @@ import { COUNTDOWN_SECONDS, SESSION_LENGTHS } from '@/domain/rules';
 import { countdownRemainingMs } from '@/domain/session';
 import { useClutch } from '@/state/ClutchProvider';
 import { colors, space } from '@/theme';
-import { PixelBox } from '@/ui/PixelBox';
-import { PixelButton } from '@/ui/PixelButton';
-import { ProgressBlocks } from '@/ui/ProgressBlocks';
+import { Button } from '@/ui/Button';
+import { Choice } from '@/ui/Choice';
+import { Ring } from '@/ui/Progress';
+import { Sheet } from '@/ui/Sheet';
 import { Sprite } from '@/ui/Sprite';
 import { T } from '@/ui/Text';
+
+/** Height of the sheet with everything on it. The dragon gets the rest. */
+const SHEET = 500;
 
 export default function Start() {
   const { tap, dragons, dispatch } = useClutch();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const [now, setNow] = useState(Date.now());
   const [listCount, setListCount] = useState<number | null>(null);
 
   const dragon = tap.kind === 'countdown' ? dragons.find((d) => d.id === tap.dragonId) : undefined;
 
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 100);
+    const id = setInterval(() => setNow(Date.now()), 50);
     return () => clearInterval(id);
   }, []);
 
@@ -42,75 +47,78 @@ export default function Start() {
 
   const remaining = countdownRemainingMs(tap, now);
   const seconds = Math.ceil(remaining / 1000);
-  const listName = (dragon.blockListId ?? DEFAULT_BLOCK_LIST_ID) === DEFAULT_BLOCK_LIST_ID ? t.blockList.defaultName : dragon.name ?? '';
+  const ownList = (dragon.blockListId ?? DEFAULT_BLOCK_LIST_ID) !== DEFAULT_BLOCK_LIST_ID;
+  const listName = ownList ? (dragonName(dragon) ?? '') : t.blockList.defaultName;
+  const art = Math.max(110, Math.min(270, height - SHEET - insets.top - insets.bottom));
 
   return (
-    <View style={styles.fill}>
-      <View style={[styles.top, { paddingTop: insets.top + space.m }]}>
-        <Sprite sprite={lookSprite(dragon)} maxHeight={150} maxWidth={220} bob={stageOf(dragon) !== 'egg'} />
+    <View style={[styles.fill, { backgroundColor: kindOf(dragon.kind).tile }]}>
+      <View style={styles.top}>
+        <Sprite sprite={lookSprite(dragon)} maxHeight={art} maxWidth={width * 0.68} bob={stageOf(dragon) !== 'egg'} style={styles.dragon} />
+        <Ring size={92} stroke={8} fraction={remaining / (COUNTDOWN_SECONDS * 1000)} track={colors.apricotLight} style={[styles.count, { top: insets.top + space.s }]}>
+          <T variant="title" accessibilityLabel={t.start.startsIn(seconds)} accessibilityLiveRegion="polite">
+            {seconds}
+          </T>
+        </Ring>
       </View>
-      <View style={[styles.body, { paddingBottom: insets.bottom + space.m }]}>
-        <T variant="pixel34" accessibilityLiveRegion="polite">
-          {t.start.title(tap.minutes, seconds)}
+      <Sheet style={[styles.sheet, { paddingBottom: insets.bottom + space.s }]}>
+        <T variant="headline" accessibilityRole="header">
+          {t.start.title(whoOf(dragon), tap.minutes)}
         </T>
-        <ProgressBlocks count={COUNTDOWN_SECONDS} filled={seconds} height={12} />
 
-        <View style={styles.grid}>
-          {SESSION_LENGTHS.map((m) => {
-            const selected = m === tap.minutes;
-            return (
-              <Pressable
-                key={m}
-                style={styles.cell}
-                onPress={() => dispatch({ type: 'chooseLength', minutes: m, at: Date.now() })}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`${m} minutes, ${t.start.lengthXp(m)}`}
-              >
-                <PixelBox background={selected ? colors.yellow : colors.white} style={styles.cellBox}>
-                  <T variant="pixel29">{t.common.minutes(m)}</T>
-                  <T variant="small">{t.start.lengthXp(m)}</T>
-                </PixelBox>
-              </Pressable>
-            );
-          })}
+        <View style={styles.lengths}>
+          {SESSION_LENGTHS.map((m) => (
+            <Choice
+              key={m}
+              style={styles.flex}
+              label={String(m)}
+              detail={t.start.minutesShort}
+              selected={m === tap.minutes}
+              onPress={() => dispatch({ type: 'chooseLength', minutes: m, at: Date.now() })}
+              accessibilityLabel={`${m} minutes, ${t.start.earnValue(m)}`}
+            />
+          ))}
         </View>
 
-        <PixelBox style={styles.rows}>
-          <View style={styles.row}>
-            <T variant="label">{t.start.blockList}</T>
-            <T variant="small">{listCount === null ? '' : t.start.blockListValue(listName, listCount)}</T>
-          </View>
-          <View style={[styles.row, styles.rowLine]}>
-            <T variant="label">{t.start.stillGetsThrough}</T>
-            <T variant="small">{t.start.stillGetsThroughValue}</T>
-          </View>
-        </PixelBox>
+        <View style={styles.rows}>
+          <Row label={t.start.blockList} value={listCount === null ? '' : t.start.blockListValue(listName, listCount)} />
+          <View style={styles.line} />
+          <Row label={t.start.stillGetsThrough} value={t.start.stillGetsThroughValue} />
+          <View style={styles.line} />
+          <Row label={t.start.earn} value={t.start.earnValue(tap.minutes)} />
+        </View>
 
-        <T variant="small">{t.start.note}</T>
-        <View style={styles.fill} />
-        <PixelButton label={t.start.startNow} onPress={() => dispatch({ type: 'startNow', at: Date.now() })} />
-        <Pressable
-          onPress={() => dispatch({ type: 'cancelCountdown' })}
-          accessibilityRole="button"
-          style={styles.cancel}
-        >
-          <T variant="textBold">{t.start.cancel}</T>
-        </Pressable>
-      </View>
+        <View>
+          <Button label={t.start.startNow} onPress={() => dispatch({ type: 'startNow', at: Date.now() })} />
+          <Button variant="plain" small label={t.start.cancel} onPress={() => dispatch({ type: 'cancelCountdown' })} style={styles.cancel} />
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.row} accessible>
+      <T variant="textBold">{label}</T>
+      <T style={styles.value} numberOfLines={1}>
+        {value}
+      </T>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.paper },
-  top: { backgroundColor: colors.sky, alignItems: 'center', paddingBottom: space.m, borderBottomWidth: 3, borderBottomColor: colors.ink },
-  body: { flex: 1, padding: space.l, gap: space.m },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  cell: { width: '48%', flexGrow: 1 },
-  cellBox: { paddingHorizontal: 12, paddingVertical: 8 },
-  rows: { paddingHorizontal: 12 },
-  row: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 10, gap: space.s },
-  rowLine: { borderTopWidth: 2, borderTopColor: colors.paper },
-  cancel: { alignItems: 'center', paddingVertical: 8 },
+  fill: { flex: 1 },
+  flex: { flex: 1 },
+  top: { flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end', paddingRight: space.m, paddingBottom: 26 },
+  dragon: { marginRight: space.s },
+  count: { position: 'absolute', left: space.l, backgroundColor: colors.white, borderRadius: 46 },
+  sheet: { gap: 18, marginTop: 0 },
+  lengths: { flexDirection: 'row', gap: space.s },
+  rows: { gap: 10 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.m },
+  value: { flexShrink: 1, color: colors.muted },
+  line: { height: 2, backgroundColor: colors.soft },
+  cancel: { marginTop: 6 },
 });

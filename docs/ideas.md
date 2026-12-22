@@ -38,8 +38,15 @@ hardware"). Keep this file up to date.
 
 - **Focus log:** minutes per day against a goal, best hours, sessions finished.
   Bars and a heat map are designed.
+  *22 December 2026: the owner wants a statistics screen later. Also show the
+  number of dragons and focus time per dragon. Built the same day (Stats tab),
+  with focus and pause time saved per session. A daily goal and a heat map are
+  still for later.*
 - **Workday streaks** that ignore weekends.
 - **A 2-minute break** from the blocked screen, with a limit.
+  *22 December 2026: the owner asked for a pause instead, and it is built. The
+  egg pauses and continues, 10 minutes in total per session. A break button on
+  the blocked screen itself is still for later.*
 - **Laptop blocking,** first as a browser extension, because many work
   distractions are there.
 
@@ -55,6 +62,9 @@ hardware"). Keep this file up to date.
   them, a copied tag is a free dragon.
 - **Lost egg:** link a replacement to the same dragon. **Given away:** release an
   egg so a new owner can start fresh.
+- **QR code on the package.** Asked by the owner on 22 December 2026 as a way to
+  add a dragon. Proposed instead: the egg tap adds it, a code on the box leads to
+  the app, and a one-time code inside replaces a lost egg. Not decided.
 
 ## Platform and business
 
@@ -64,6 +74,10 @@ hardware"). Keep this file up to date.
   egg id and session id, so restoring twice is safe. No accounts, no server,
   no automatic upload. Accounts and sync are still for later. Android's own
   system backup is limited to the dragon database by backup rules.*
+  *22 December 2026: the owner asked for a plan. Phone only for now, and the
+  database is prepared: it marks what was never sent. Later: optional sign-in,
+  every session saved on the phone first and sent when there is internet, merged
+  by session id. Never send which apps are blocked.*
 - **iPhone.** A tap shows a notification that the user has to press. Blocking
   needs Apple's Family Controls approval, for the app and for each Screen Time
   extension. Ask early.

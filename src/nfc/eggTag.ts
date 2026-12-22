@@ -2,7 +2,7 @@
  * Reading and writing egg stickers with react-native-nfc-manager.
  *
  * Android: taps are handled by the system (NfcEntryActivity in clutch-native),
- * so this file is only used to write stickers from the developer screen.
+ * so this file is only used to write stickers from the test panel.
  * iOS: the app reads eggs here with Core NFC when the user presses "Scan the egg".
  */
 import Constants from 'expo-constants';
@@ -72,7 +72,7 @@ export function eggMessageBytes(payload: string): number[] {
   ]);
 }
 
-/** Developer screen: write an egg to a sticker. Throws with a readable message. */
+/** Test panel: write an egg to a sticker. Throws with a readable message. */
 export async function writeEgg(payload: string): Promise<number> {
   const size = ndefMessageSize(payload, ANDROID_PACKAGE);
   if (size > NTAG213_BYTES) throw new Error(t.dev.tooBig(size));

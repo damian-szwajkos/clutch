@@ -32,13 +32,7 @@ describe('art pack', () => {
         }
       }
     }
-    for (const stage of STAGE_ORDER) {
-      for (const sex of ['m', 'f'] as const) {
-        const name = spriteNames.lcd(stage, sex);
-        if (!hasSprite(name)) missing.push(name);
-      }
-    }
-    for (const name of [spriteNames.sceneSky, spriteNames.sceneNest, spriteNames.sceneLcdHills]) {
+    for (const name of [spriteNames.sceneNest, spriteNames.sceneNestFront, spriteNames.sceneFocus]) {
       if (!hasSprite(name)) missing.push(name);
     }
     expect([...new Set(missing)]).toEqual([]);

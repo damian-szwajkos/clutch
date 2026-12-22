@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -31,12 +30,12 @@ class BlockActivity : Activity() {
     super.onCreate(savedInstanceState)
     val store = SessionStore(this)
     val active = store.reconcile()
-    if (active == null) {
+    if (active == null || store.isPaused(active)) {
       finish()
       return
     }
-    window.statusBarColor = TEAL_DARK
-    window.navigationBarColor = TEAL_DARK
+    window.statusBarColor = TEAL
+    window.navigationBarColor = TEAL
     setContentView(buildView(active, store))
 
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -47,8 +46,10 @@ class BlockActivity : Activity() {
   override fun onResume() {
     super.onResume()
     isShowing = true
-    // The session may have ended while this screen was in the background.
-    if (SessionStore(this).reconcile() == null) finish()
+    // The session may have ended or paused while this screen was in the background.
+    val store = SessionStore(this)
+    val active = store.reconcile()
+    if (active == null || store.isPaused(active)) finish()
   }
 
   override fun onPause() {
@@ -80,13 +81,13 @@ class BlockActivity : Activity() {
       setPadding(dp(32), dp(96), dp(32), dp(48))
     }
 
-    // Sprite in a yellow box with an ink border.
+    // The dragon on a round tile.
     val box = FrameLayout(this).apply {
       background = GradientDrawable().apply {
-        setColor(YELLOW)
-        setStroke(dp(3), INK)
+        setColor(APRICOT)
+        cornerRadius = dp(28).toFloat()
       }
-      setPadding(dp(12), dp(12), dp(12), dp(12))
+      setPadding(dp(16), dp(16), dp(16), dp(16))
     }
     val image = ImageView(this).apply {
       scaleType = ImageView.ScaleType.FIT_CENTER
@@ -94,13 +95,13 @@ class BlockActivity : Activity() {
         runCatching {
           val path = Uri.parse(uri).path ?: uri
           BitmapFactory.decodeFile(path)?.let { bmp ->
-            // Pixel art: no smoothing.
-            setImageDrawable(BitmapDrawable(resources, bmp).apply { isFilterBitmap = false })
+            // The art is smooth, so let Android smooth it when it scales.
+            setImageDrawable(BitmapDrawable(resources, bmp).apply { isFilterBitmap = true })
           }
         }
       }
     }
-    box.addView(image, FrameLayout.LayoutParams(dp(96), dp(96)))
+    box.addView(image, FrameLayout.LayoutParams(dp(128), dp(128)))
     column.addView(box, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
     column.addView(TextView(this).apply {
@@ -127,25 +128,22 @@ class BlockActivity : Activity() {
       setTextColor(INK)
       setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
       typeface = Typeface.DEFAULT_BOLD
-      minHeight = dp(56)
-      background = pixelButton()
+      minHeight = dp(60)
+      background = pillButton()
       stateListAnimator = null
       setOnClickListener { goHome() }
     }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
     return FrameLayout(this).apply {
-      setBackgroundColor(TEAL_DARK)
+      setBackgroundColor(TEAL)
       addView(column, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
     }
   }
 
-  /** Orange with an ink border and a darker strip along the bottom. */
-  private fun pixelButton(): LayerDrawable {
-    val strip = GradientDrawable().apply { setColor(ORANGE_DARK); setStroke(dp(3), INK) }
-    val face = GradientDrawable().apply { setColor(ORANGE) }
-    return LayerDrawable(arrayOf(strip, face)).apply {
-      setLayerInset(1, dp(3), dp(3), dp(3), dp(8))
-    }
+  /** An orange pill. */
+  private fun pillButton() = GradientDrawable().apply {
+    setColor(ORANGE)
+    cornerRadius = dp(30).toFloat()
   }
 
   companion object {
@@ -153,10 +151,9 @@ class BlockActivity : Activity() {
     @Volatile
     var isShowing = false
 
-    private val INK = Color.parseColor("#17203a")
-    private val TEAL_DARK = Color.parseColor("#0d5a60")
-    private val YELLOW = Color.parseColor("#ffd34d")
+    private val INK = Color.parseColor("#0c2f33")
+    private val TEAL = Color.parseColor("#0b6f66")
+    private val APRICOT = Color.parseColor("#ffc79a")
     private val ORANGE = Color.parseColor("#ff7a1f")
-    private val ORANGE_DARK = Color.parseColor("#cc4f12")
   }
 }

@@ -7,7 +7,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "clutch",
     "userInterfaceStyle": "light",
-    "backgroundColor": "#e9eef3",
+    "backgroundColor": "#ffffff",
     "ios": {
       "bundleIdentifier": "app.clutch.focus",
       "supportsTablet": false,

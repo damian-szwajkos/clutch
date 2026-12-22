@@ -9,11 +9,11 @@ import { exportBackup, restoreBackup } from '@/db/backup';
 import { getSetting, setSetting } from '@/db/repo';
 import { BACKUP_MIME_TYPE, backupFileName, parseBackup, serializeBackup, type Backup } from '@/domain/backup';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors } from '@/theme';
-import { PixelBox } from '@/ui/PixelBox';
-import { PixelButton } from '@/ui/PixelButton';
+import { Button } from '@/ui/Button';
+import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 import { T } from '@/ui/Text';
+import { Tile } from '@/ui/Tile';
 
 const platform = Platform.OS === 'ios' ? 'ios' : 'android';
 const fmtDate = (ms: number) =>
@@ -98,20 +98,18 @@ export default function BackupScreen() {
 
   return (
     <Screen scroll>
-      <T variant="pixel44" accessibilityRole="header">
-        {t.backup.title}
-      </T>
+      <Header title={t.backup.title} />
       <T>{t.backup.intro}</T>
-      <PixelBox background={colors.white} style={{ padding: 16, gap: 12 }}>
+      <Tile>
         <T variant="small">{lastAt ? t.backup.last(fmtDate(lastAt)) : t.backup.never}</T>
         <T>{t.backup.saveBody}</T>
-        <PixelButton label={t.backup.save} onPress={save} disabled={busy} />
-      </PixelBox>
-      <PixelBox background={colors.white} style={{ padding: 16, gap: 12 }}>
+        <Button label={t.backup.save} onPress={save} disabled={busy} />
+      </Tile>
+      <Tile>
         <T>{t.backup.restoreBody}</T>
         {platform === 'ios' && <T variant="small">{t.backup.iosApps}</T>}
-        <PixelButton variant="lcd" label={t.backup.restore} onPress={restore} disabled={busy} />
-      </PixelBox>
+        <Button variant="dark" label={t.backup.restore} onPress={restore} disabled={busy} />
+      </Tile>
     </Screen>
   );
 }

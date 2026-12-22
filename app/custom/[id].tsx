@@ -1,21 +1,24 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, Switch, View } from 'react-native';
 import ClutchNative from 'clutch-native';
-import { kindOf, lookSprite } from '@/content/dragons';
+import { defaultNameFor, dragonName, kindOf, labelOf, lookSprite, nameFromInput } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { blockListApps, effectiveBlockListId, ensureOwnBlockList, setBlockListApps, updateDragon } from '@/db/repo';
 import { encodeEggPayload } from '@/domain/egg';
+import { NAME_MAX_LENGTH } from '@/domain/naming';
 import { levelForXp } from '@/domain/progress';
 import { SESSION_LENGTHS, SESSION_TYPES, type SessionType } from '@/domain/rules';
 import { shortcutLink, useClutch } from '@/state/ClutchProvider';
-import { colors, fonts, space } from '@/theme';
-import { PixelBox } from '@/ui/PixelBox';
-import { PixelButton } from '@/ui/PixelButton';
+import { colors, space } from '@/theme';
+import { Button } from '@/ui/Button';
+import { Choice } from '@/ui/Choice';
+import { Field } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
 import { Sprite } from '@/ui/Sprite';
 import { T } from '@/ui/Text';
+import { Tile } from '@/ui/Tile';
 
 /** Optional settings per dragon. Everything has a default, so this screen is never required. */
 export default function Custom() {
@@ -40,7 +43,8 @@ export default function Custom() {
   );
 
   if (!dragon) return <Screen />;
-  const label = dragon.name ?? t.dragons.unnamedEgg(kindOf(dragon.kind).name);
+  const hatchedName = dragonName(dragon);
+  const fallback = defaultNameFor(dragon, dragons);
 
   const toggleOwnList = async (on: boolean) => {
     setOwnList(on);
@@ -59,7 +63,8 @@ export default function Custom() {
 
   const save = async () => {
     await updateDragon(dragon.id, {
-      name: dragon.name ? name : undefined,
+      // An egg has no name yet; it is asked for when it hatches.
+      name: hatchedName ? nameFromInput(name, dragon, dragons) : undefined,
       sessionType: type,
       defaultMinutes: minutes,
     });
@@ -69,75 +74,94 @@ export default function Custom() {
 
   return (
     <Screen scroll>
-      <View style={styles.head}>
+      <Tile background={kindOf(dragon.kind).tile} style={styles.head}>
         <View style={styles.flex}>
-          <T variant="pixel44">{label}</T>
+          <T variant="headline" numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header">
+            {labelOf(dragon)}
+          </T>
           <T variant="label">{t.dragons.level(levelForXp(dragon.xp))}</T>
         </View>
-        <Sprite sprite={lookSprite(dragon)} maxWidth={110} maxHeight={100} />
-      </View>
+        <Sprite sprite={lookSprite(dragon)} scale={20} maxWidth={140} maxHeight={120} />
+      </Tile>
 
-      {dragon.name ? (
+      {hatchedName ? (
         <>
-          <T variant="label">{t.custom.name}</T>
-          <PixelBox style={styles.inputBox}>
-            <TextInput value={name} onChangeText={setName} style={styles.input} maxLength={20} accessibilityLabel={t.custom.name} />
-          </PixelBox>
+          <T variant="heading" style={styles.section}>
+            {t.custom.name}
+          </T>
+          <Field
+            value={name}
+            onChangeText={setName}
+            placeholder={fallback}
+            maxLength={NAME_MAX_LENGTH}
+            accessibilityLabel={t.custom.name}
+          />
+          <T variant="small">{t.custom.nameHint(fallback)}</T>
         </>
       ) : null}
 
-      <T variant="label">{t.custom.whatFor(dragon.name ?? 'it')}</T>
+      <T variant="heading" style={styles.section}>
+        {t.custom.whatFor(hatchedName ?? 'it')}
+      </T>
       <View style={styles.chips}>
         {SESSION_TYPES.map((s) => (
-          <Chip key={s} label={t.custom.types[s]} selected={type === s} onPress={() => setType(s)} />
+          <Choice key={s} label={t.custom.types[s]} selected={type === s} onPress={() => setType(s)} />
         ))}
       </View>
 
-      <T variant="label">{t.custom.usualLength}</T>
+      <T variant="heading" style={styles.section}>
+        {t.custom.usualLength}
+      </T>
       <View style={styles.chips}>
         {SESSION_LENGTHS.map((m) => (
-          <Chip key={m} label={t.common.minutes(m)} selected={minutes === m} onPress={() => setMinutes(m)} />
+          <Choice key={m} label={t.common.minutes(m)} selected={minutes === m} onPress={() => setMinutes(m)} />
         ))}
       </View>
 
-      <PixelBox style={styles.listBox}>
+      <Tile>
         <View style={styles.between}>
-          <T variant="label">{t.custom.blockList}</T>
+          <T variant="heading">{t.custom.blockList}</T>
           <T variant="small">{ownList ? t.custom.ownList(listCount) : t.custom.sameAsDefault}</T>
         </View>
         <View style={styles.between}>
-          <T variant="small">{t.custom.useOwnList}</T>
-          <Switch value={ownList} onValueChange={toggleOwnList} accessibilityLabel={t.custom.useOwnList} />
+          <T style={styles.flex}>{t.custom.useOwnList}</T>
+          <Switch
+            value={ownList}
+            onValueChange={toggleOwnList}
+            trackColor={{ true: colors.teal, false: colors.track }}
+            thumbColor={colors.white}
+            accessibilityLabel={t.custom.useOwnList}
+          />
         </View>
         {ownList ? (
-          <PixelButton
+          <Button
             small
-            variant="quiet"
+            variant="light"
             label={t.custom.editList}
             onPress={() => router.push({ pathname: '/block-list', params: { listId: effectiveBlockListId(dragon) } })}
           />
         ) : null}
-      </PixelBox>
+      </Tile>
 
-      <T variant="small">{t.custom.summary(dragon.name ?? 'it', minutes)}</T>
+      <T variant="small">{t.custom.summary(hatchedName ?? 'it', minutes)}</T>
 
       {Platform.OS === 'ios' && shortcutKey ? (
-        <PixelBox style={styles.listBox}>
-          <T variant="label">{t.custom.shortcutTitle}</T>
+        <Tile>
+          <T variant="heading">{t.custom.shortcutTitle}</T>
           <T variant="small">{t.custom.shortcutBody}</T>
-          <PixelButton
+          <Button
             small
-            variant="quiet"
+            variant="light"
             label={copied ? t.custom.copied : t.custom.copyLink}
             onPress={async () => {
               await Clipboard.setStringAsync(shortcutLink(encodeEggPayload(dragon.kind, dragon.eggId), shortcutKey));
               setCopied(true);
             }}
           />
-        </PixelBox>
+        </Tile>
       ) : null}
 
-      <PixelButton
+      <Button
         small
         variant="quiet"
         label={t.custom.showInNest}
@@ -146,28 +170,15 @@ export default function Custom() {
           router.navigate('/');
         }}
       />
-      <PixelButton label={t.common.save} onPress={save} />
+      <Button label={t.common.save} onPress={save} />
     </Screen>
-  );
-}
-
-function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="radio" accessibilityState={{ selected }} accessibilityLabel={label}>
-      <PixelBox background={selected ? colors.yellow : colors.white} style={styles.chip}>
-        <T variant="label">{label}</T>
-      </PixelBox>
-    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space.m, backgroundColor: colors.sky, padding: space.m, borderWidth: 3, borderColor: colors.ink },
+  head: { flexDirection: 'row', alignItems: 'center' },
+  section: { marginTop: space.s },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
-  chip: { paddingHorizontal: 14, paddingVertical: 10 },
-  inputBox: { paddingHorizontal: 12 },
-  input: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.ink, paddingVertical: 10 },
-  listBox: { padding: space.m, gap: space.s },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.s },
 });

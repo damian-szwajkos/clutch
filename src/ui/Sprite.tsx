@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Image, PixelRatio, View, type StyleProp, type ViewStyle } from 'react-native';
-import { artSize, type SpriteRef } from '@/content/artPack';
+import { artSize, PIXEL_ART, type SpriteRef } from '@/content/artPack';
 
 /**
  * Points per art pixel such that one art pixel is a whole number of screen
  * pixels, so edges stay sharp. `mode: 'fit'` never goes above `desired`.
+ * Smooth art packs need no snapping.
  */
 export function snapArtScale(desired: number, mode: 'nearest' | 'fit' = 'nearest'): number {
+  if (!PIXEL_ART) return desired;
   const density = PixelRatio.get();
   const raw = desired * density;
   const px = Math.max(1, mode === 'fit' ? Math.floor(raw) : Math.round(raw));

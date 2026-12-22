@@ -13,14 +13,14 @@ import {
 } from 'react';
 import { AppState, Platform } from 'react-native';
 import ClutchNative from 'clutch-native';
-import { KIND_IDS } from '@/content/dragons';
+import { KIND_IDS, whoOf } from '@/content/dragons';
 import { t } from '@/content/texts';
 import * as repo from '@/db/repo';
 import type { Dragon } from '@/db/repo';
 import { parseEggPayload } from '@/domain/egg';
 import { initialTapState, reduceTap, type TapEffect, type TapEvent, type TapState } from '@/domain/session';
 import { scanEgg } from '@/nfc/eggTag';
-import { collectFinished, endEarly, startFocus } from '@/session/events';
+import { collectFinished, endEarly, pause, resume, startFocus } from '@/session/events';
 
 export type Notice = { id: number; text: string };
 
@@ -43,6 +43,8 @@ type Ctx = {
   setCurrent: (dragonId: string) => Promise<void>;
   completeSetup: () => Promise<void>;
   refresh: () => Promise<void>;
+  /** Open the reward screen if a finished session has not been shown yet. */
+  showRewards: () => Promise<void>;
   /** Ask the native side what is running. */
   sync: () => void;
   say: (text: string) => void;
@@ -71,6 +73,8 @@ export function ClutchProvider({ children }: PropsWithChildren) {
   const dragonsRef = useRef<Dragon[]>([]);
   const setupRef = useRef(false);
   const kindByEgg = useRef(new Map<string, string>());
+  const collecting = useRef<Promise<void>>(Promise.resolve());
+  const collectRef = useRef<() => Promise<void>>(async () => {});
   const pendingConnect = useRef<{ eggId: string; kind: string } | null>(null);
 
   const say = useCallback((text: string) => setNotice({ id: Date.now(), text }), []);
@@ -119,20 +123,37 @@ export function ClutchProvider({ children }: PropsWithChildren) {
       ? {
           dragonId: active.dragonId,
           endsAt: active.endsAt,
+          pausedUntil: active.pausedUntil ?? null,
+          pauseLeftMs: active.pauseLeftMs,
           eggId: dragonsRef.current.find((d) => d.id === active.dragonId)?.eggId ?? null,
         }
       : null;
+    const wasRunning = tapRef.current.kind === 'running';
     const r = reduceTap(tapRef.current, { type: 'sync', running }, tapContext());
     tapRef.current = r.state;
     setTap(r.state);
+    // It ended while Clutch was open. iOS sends no event for that, so collect here.
+    if (wasRunning && !running) void collectRef.current();
   }, [tapContext]);
 
-  const collect = useCallback(async () => {
+  const collectOnce = useCallback(async () => {
     const results = await collectFinished();
-    if (results.length) await refresh();
+    // The reward goes first: the nest would send a new, unnamed dragon to Hatch.
     const unseen = await repo.unseenSessions();
     if (unseen.length) router.navigate('/reward');
+    if (results.length) await refresh();
   }, [refresh]);
+
+  /** The end of a session can be noticed twice at once, so collect in turn. */
+  const collect = useCallback(() => {
+    const next = collecting.current.catch(() => {}).then(collectOnce);
+    collecting.current = next;
+    return next;
+  }, [collectOnce]);
+
+  useEffect(() => {
+    collectRef.current = collect;
+  }, [collect]);
 
   // ---------- effects of the tap machine ----------
 
@@ -183,10 +204,20 @@ export function ClutchProvider({ children }: PropsWithChildren) {
         case 'endEarly':
           await endEarly();
           return;
+        case 'pause':
+          // The native side decides: show what it says, also if it refused.
+          await pause().catch(() => false);
+          syncNative();
+          return;
+        case 'resume':
+          await resume().catch(() => false);
+          syncNative();
+          router.navigate('/focus');
+          return;
         case 'busy': {
           const d = dragonsRef.current.find((x) => x.id === effect.dragonId);
           const minutes = Math.max(1, Math.ceil((effect.endsAt - Date.now()) / 60_000));
-          say(t.tap.busy(d?.name ?? 'The egg', minutes));
+          say(t.tap.busy(d ? whoOf(d) : t.common.theEgg, minutes));
           return;
         }
       }
@@ -339,6 +370,7 @@ export function ClutchProvider({ children }: PropsWithChildren) {
     setCurrent,
     completeSetup,
     refresh,
+    showRewards: collect,
     sync: syncNative,
     say,
     clearNotice,

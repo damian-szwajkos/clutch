@@ -10,19 +10,28 @@ const ios = Platform.OS === 'ios';
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 const numberWords = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 export const countWord = (n: number) => numberWords[n] ?? String(n);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** 45 min, 2 h, 3 h 20 min */
+export const fmtMinutes = (n: number) => {
+  const h = Math.floor(n / 60);
+  const m = n % 60;
+  return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
+};
 
 export const fmtXp = (n: number) => n.toLocaleString('en-US');
+
+const onOff = (on: boolean) => (on ? 'on' : 'off');
 
 export const t = {
   appName: 'Clutch',
 
-  tabs: { nest: 'Nest', dragons: 'Dragons', growth: 'Growth' },
+  tabs: { nest: 'Nest', dragons: 'Dragons', growth: 'Growth', stats: 'Stats' },
 
   common: {
     save: 'Save',
     cancel: 'Cancel',
     done: 'Done',
+    theEgg: 'The egg',
     back: 'Back',
     openSettings: 'Open settings',
     minutes: (n: number) => `${n} min`,
@@ -77,18 +86,21 @@ export const t = {
     noDragonsBody: ios
       ? 'Press Scan the egg and hold your iPhone to an egg sticker to connect it.'
       : 'Tap your phone on an egg sticker to connect it.',
-    devButton: 'Developer',
+    toNextLevel: 'To the next level',
+    toHatch: 'Until it hatches',
+    thisWeek: 'This week',
   },
 
   start: {
-    title: (minutes: number, seconds: number) =>
-      `${minutes} minutes, starting in ${seconds} ${plural(seconds, 'second', 'seconds')}`,
-    lengthXp: (minutes: number) => `${fmtXp(minutes * 10)} XP`,
-    blockList: 'Block list',
+    title: (who: string, minutes: number) => `${who} is ready\nfor ${minutes} minutes`,
+    startsIn: (seconds: number) => `Starting in ${seconds} ${plural(seconds, 'second', 'seconds')}`,
+    minutesShort: 'min',
+    earn: 'You earn',
+    earnValue: (minutes: number) => `${fmtXp(minutes * 10)} XP`,
+    blockList: 'Blocked',
     blockListValue: (name: string, count: number) => `${name}, ${count} ${plural(count, 'app', 'apps')}`,
-    stillGetsThrough: 'Still gets through',
+    stillGetsThrough: 'Still open',
     stillGetsThroughValue: ios ? 'Calls, apps you didn\u2019t pick' : 'Calls, Messages, Settings',
-    note: 'The tap did it all. Change the length now, or just put the phone down.',
     startNow: 'Start now',
     cancel: 'Cancel',
     failed: 'The session couldn\u2019t start. Check the permissions in Setup.',
@@ -97,19 +109,29 @@ export const t = {
   focus: {
     titleEgg: 'Keeping the egg warm',
     titleDragon: (name: string) => `${name} is training`,
-    soFar: (xp: number, minutesPerBlock: number) =>
-      `${fmtXp(xp)} XP so far. One block is ${minutesPerBlock === 1 ? 'one minute' : `${minutesPerBlock} minutes`}.`,
-    needToStop: ios
-      ? 'Need to stop? Scan the egg. You keep the XP for every full minute.'
-      : 'Need to stop? Tap the egg. You keep the XP for every full minute.',
-    endTitle: 'End early?',
-    endBody: 'You keep the XP for every full minute.',
+    soFar: (xp: number) => `${fmtXp(xp)} XP so far`,
+    scanToStop: 'Scan to pause or stop',
+    needToStop: 'Need to pause or stop? Tap the egg.',
+    endTitle: 'Pause or end?',
+    pauseBody: 'A pause opens your apps.',
+    endBody: 'If you end, you keep the XP for every full minute.',
+    pauseButton: (minutes: number) => `Pause, ${minutes} min left`,
+    pauseUsed: 'The 10 minutes of pause for this session are used up.',
+    pausedTitle: (who: string) => `${who} is resting`,
+    pausedBody: (left: string) =>
+      `Paused, and your apps are open. ${ios ? 'Scan' : 'Tap'} the egg to continue. In ${left} it continues by itself.`,
+    continueButton: 'Scan the egg to continue',
+    pausedNoticeTitle: (who: string) => `${who} is resting`,
+    pausedNoticeBody: 'Tap the egg to continue.',
+    resumeNoticeTitle: 'The pause is over',
+    resumeNoticeBody: (who: string) => `${who} is focusing again, and your apps are blocked.`,
     endWait: (seconds: number) => `End works in ${seconds} s`,
     endButton: 'End now',
     keepGoing: 'Keep going',
     blockingOff: 'Blocking is off. Turn the permission back on in Setup; the timer goes on.',
-    devSkipAhead: 'Skip ahead two sessions',
-    devSkipEnd: 'Skip to the end',
+    devSpeed: (n: number) => `Speed ${n}×`,
+    devSkipEnd: 'To the end',
+    devPanel: 'Panel',
     runningNoticeTitle: (who: string) => `${who} is focusing`,
     runningNoticeBody: 'Tap to see the timer.',
     finishNoticeTitle: (minutes: number) => `${minutes} minutes, done`,
@@ -139,8 +161,8 @@ export const t = {
     title: 'It hatched!',
     body: (sex: Sex, minutes: number) =>
       `Level 5, and it\u2019s a ${sex === 'm' ? 'boy' : 'girl'}. You kept the egg warm for ${minutes} minutes.`,
-    nameLabel: 'Name your dragon',
-    namePlaceholder: 'Toast',
+    nameLabel: 'Name your dragon, if you like',
+    nameHint: (sex: Sex, fallback: string) => `Leave it empty to call ${pronoun(sex, 'object')} ${fallback}. You can change it later.`,
     note: ios
       ? 'Scanning the egg on your keys now wakes this dragon.'
       : 'The egg on your keys now wakes this dragon.',
@@ -165,28 +187,68 @@ export const t = {
     eggHint: 'Keep it warm with focus',
   },
 
+  stats: {
+    title: 'Your focus',
+    empty: 'Nothing to count yet',
+    emptyBody: 'Finish a session and it shows up here.',
+    all: 'All dragons',
+    thisWeek: 'This week',
+    lastWeek: 'Last week',
+    days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    weekBefore: (time: string) => `The week before: ${time}.`,
+    earlier: 'Earlier week',
+    later: 'Later week',
+    hours: 'Time of day',
+    bestHour: 'Best hour',
+    bestHourValue: (from: number) => `${from} to ${from + 1}`,
+    finished: 'Finished',
+    finishedValue: (done: number, all: number) => `${done} of ${all}`,
+    noHours: 'None yet',
+    hoursNote: 'Each bar is one hour, by when a session started.',
+    sessions: 'Sessions',
+    outcomes: { completed: 'Finished', ended_early: 'Stopped early', interrupted: 'Stopped by the phone' },
+    paused: 'Time paused',
+    records: 'Records',
+    total: 'All focus',
+    longest: 'Longest session',
+    bestDay: 'Best day',
+    dragons: 'Dragons',
+    dragonCount: (all: number, hatched: number) =>
+      `${all} ${plural(all, 'dragon', 'dragons')}, ${hatched === all ? 'all' : hatched === 0 ? 'none' : hatched} hatched.`,
+  },
+
   dragons: {
     title: 'Your dragons',
     rowMeta: (type: string, minutes: number) => `${type}, ${minutes} min`,
     level: (n: number) => `Level ${n}`,
     unnamedEgg: (kind: string) => `${kind} egg`,
     help: ios
-      ? 'Scan an egg to wake its dragon. Tap a dragon here to set its usual session.'
-      : 'Tap an egg to wake its dragon. Tap a dragon here to set its usual session.',
+      ? 'Scan an egg to wake its dragon. Tap a dragon here to rename it or set its usual session.'
+      : 'Tap an egg to wake its dragon. Tap a dragon here to rename it or set its usual session.',
     another: 'Got another egg?',
     anotherBody: 'Connect it and start warming it.',
     connect: 'Connect an egg',
     connectHint: ios
       ? 'Hold your iPhone to the new egg.'
       : 'Tap your phone on the new egg. It shows up here at level 1.',
-    export: 'Share session list',
-    exportEmpty: 'No sessions yet.',
     current: 'In the nest',
+  },
+
+  settings: {
+    title: 'Settings',
+    exportEmpty: 'No sessions yet.',
+    rows: {
+      apps: { title: 'Apps to block', body: 'What stays shut while you focus.' },
+      setup: { title: 'Setup', body: 'The permissions Clutch needs.' },
+      backup: { title: 'Backup and restore', body: 'Keep your dragons safe in a file.' },
+      sessions: { title: 'Share session list', body: 'Every session as text.' },
+      /** Developer builds only. */
+      dev: { title: 'Test panel', body: 'Speed, XP, stages, eggs and sample data. Only in development builds.' },
+    },
   },
 
   backup: {
     title: 'Backup',
-    open: 'Backup and restore',
     intro:
       'Your dragons live only on this phone. Save a backup file and keep it somewhere safe, so a new or wiped phone can get them back.',
     last: (when: string) => `Last backup: ${when}.`,
@@ -227,6 +289,7 @@ export const t = {
     types: { anything: 'Anything', work: 'Work', study: 'Study', reading: 'Reading', chores: 'Chores' },
     usualLength: 'Usual length',
     name: 'Name',
+    nameHint: (fallback: string) => `Leave it empty for the default name, ${fallback}.`,
     blockList: 'Block list',
     sameAsDefault: 'Same as default',
     ownList: (count: number) => `Own list, ${count} ${plural(count, 'app', 'apps')}`,
@@ -273,23 +336,50 @@ export const t = {
     later: 'Skip for now',
   },
 
+  /** Test panel, developer builds only. */
   dev: {
-    title: 'Developer',
-    write: (kind: string) => `Write a ${kind} egg`,
+    title: 'Test panel',
+    session: 'Session',
+    notRunning: 'No session is running. The speed also counts for the next one.',
+    running: (name: string, m: number, s: number) => `${name}: ${m} min ${s} s left`,
+    paused: (s: number) => `Paused. Continues by itself in ${Math.floor(s / 60)} min ${s % 60} s, which is part of the time above.`,
+    tapEgg: 'Act as if I tapped the egg',
+    speed: 'Speed while Clutch is open',
+    skip: 'Skip ahead',
+    minutes: (n: number) => `${n} min`,
+    leaveSeconds: (n: number) => `Leave only ${n} seconds`,
+    leaveSecondsHint: 'Then lock the phone, to check the notification and that the apps open again.',
+    endAs: 'End now as',
+    outcomes: { completed: 'Completed', ended_early: 'Ended early', interrupted: 'Stopped by a restart' },
+    start: (name: string) => `Start a session: ${name}`,
+    dragon: 'Dragon',
+    noDragon: 'No dragon yet. Fake a new egg below.',
+    dragonNow: (stage: string, level: number, xp: number) => `${stage}, level ${level}, ${fmtXp(xp)} XP`,
+    afterSession: 'End the session first to change XP.',
+    jump: 'Jump to a stage and see it happen',
+    backToEgg: 'Back to a fresh egg',
+    boost: 'Add XP',
+    forceSex: 'Next hatch',
+    sex: { m: 'Boy', f: 'Girl', random: 'Random' },
+    eggs: 'Eggs',
+    write: (kind: string) => `Write a sticker: ${kind}`,
     writePrompt: 'Hold a sticker to the phone.',
     written: (payload: string, bytes: number) => `Written: ${payload} (${bytes} bytes)`,
     tooBig: (bytes: number) => `Too big for an NTAG213: ${bytes} bytes`,
     fakeTap: (name: string) => `Fake tap: ${name}`,
-    fakeNewEgg: 'Fake tap: a new egg',
-    forceSex: 'Next hatch',
-    addXp: (n: number) => `+${n} XP to the nest dragon`,
+    fakeNewEgg: (kind: string) => `Fake a new egg: ${kind}`,
+    data: 'App',
+    perms: (nfc: boolean, blocking: boolean, notifications: boolean) =>
+      `NFC ${onOff(nfc)}, blocking ${onOff(blocking)}, notifications ${onOff(notifications)}`,
+    openSetup: 'Open Setup',
+    samples: 'Add a sample dragon of each stage',
+    history: 'Add 4 weeks of sample sessions',
+    historyHint: 'Fills the statistics. The sessions are shared out over your dragons and give them XP.',
+    account: (dragons: number, sessions: number) =>
+      `Account: this phone only. Marked for a later sync: ${dragons} ${plural(dragons, 'dragon', 'dragons')}, ${sessions} ${plural(sessions, 'session', 'sessions')}. Nothing is sent.`,
     reset: 'Delete all data',
-    native: 'Native check',
+    resetTitle: 'Delete all data?',
+    resetBody: 'Every dragon, session and setting on this phone goes. There is no undo.',
+    resetDone: 'All data deleted.',
   },
 } as const;
-
-/** "Toast", or "The egg" before hatching. */
-export const displayName = (d: { name: string | null; sex: Sex | null }) => d.name ?? 'The egg';
-
-/** "he / she / it", capitalised for the start of a sentence. */
-export const Pronoun = (sex: Sex | null) => cap(pronoun(sex));

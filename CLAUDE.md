@@ -60,8 +60,36 @@ to the iOS work below. Everything else in the brief still holds.
 - npx expo run:ios --device needs a Mac with Xcode and
   ios.appleTeamId set in app.json.
 
+## Pause (added on request after the brief, 22 December 2026)
+- Pausing, continuing and ending early need the egg that runs the session.
+- 10 minutes of pause per session in total (PAUSE_LIMIT_MS in
+  src/domain/rules.ts). Then the native side goes on and blocks again.
+- Pause time gives no XP and moves the end of the session.
+
+## Statistics and accounts (22 December 2026)
+- The owner asked for statistics (Stats tab). They are worked out from the
+  sessions in src/domain/stats.ts and never stored.
+- Accounts come later. For now everything stays on the phone, so "Nothing
+  leaves the phone" still holds. src/domain/sync.ts lists the only fields a
+  server may get one day. Never add blocked apps to it.
+
 ## Art packs
 - npm run assets [-- folder]   copy sprites and regenerate
-  src/content/sprites.generated.ts (default: docs/assets/sprites)
+  src/content/sprites.generated.ts (default: docs/assets/ludo/sprites,
+  made in Ludo.ai; the brief's pixel art is still in docs/assets/sprites)
 - Sprite names are decided in src/content/artPack.ts, kinds in
   src/content/dragons.ts. Screens never build sprite names.
+
+## Design (22 December 2026)
+- The owner chose the "Modern" concept: white, rounded colour tiles, Gabarito for
+  titles, Figtree for text. It replaces the brief's pixel look. A "Retro" concept was
+  dropped; never mix its yellow box, outlines or stripes in.
+- Colours, fonts and sizes come from src/theme.ts, parts from src/ui. The tile colour
+  of a dragon kind is in src/content/dragons.ts.
+- Text on orange is ink, not white.
+
+## Names (22 December 2026)
+- Naming a dragon is optional. An empty name becomes the default: the kind ("Ember"),
+  numbered when taken ("Ember 2"). The rules are in src/domain/naming.ts.
+- Screens never write a fallback name themselves: use labelOf, whoOf or dragonName
+  from src/content/dragons.ts.

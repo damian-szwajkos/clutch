@@ -1,8 +1,11 @@
-"""Build app icons from the egg sprite with nearest-neighbour scaling.
+"""Build app icons from the art pack. Needs Pillow.
 
-    python3 scripts/make-icons.py [sprite.png]
+    python3 scripts/make-icons.py [icon.png] [sprite.png]
 
-Default sprite: assets/sprites/egg-ember-crack0.png (40 x 48 art pixels).
+icon.png    full square picture for the iPhone icon
+            (default: docs/assets/ludo/app-icon.png)
+sprite.png  clear background, for Android's layered icon and the splash screen
+            (default: assets/sprites/hatching-ember.png)
 """
 import sys
 from pathlib import Path
@@ -11,28 +14,27 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / 'assets' / 'images'
 SKY = (0xA9, 0xDE, 0xF0, 255)
-EXPORT_SCALE = 8
+CLEAR = (0, 0, 0, 0)
 
-src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'assets/sprites/egg-ember-crack0.png'
-egg = Image.open(src).convert('RGBA')
-art = egg.resize((egg.width // EXPORT_SCALE, egg.height // EXPORT_SCALE), Image.NEAREST)
+icon = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'docs/assets/ludo/app-icon.png'
+subject = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'assets/sprites/hatching-ember.png'
+art = Image.open(subject).convert('RGBA')
 
 
-def place(size, art_px, background):
+def place(size, height, background):
+    """The sprite centred on a square, `height` tall."""
     canvas = Image.new('RGBA', (size, size), background)
-    big = art.resize((art.width * art_px, art.height * art_px), Image.NEAREST)
+    big = art.resize((round(art.width * height / art.height), height), Image.LANCZOS)
     canvas.alpha_composite(big, ((size - big.width) // 2, (size - big.height) // 2))
     return canvas
 
 
-place(1024, 14, SKY).convert('RGB').save(OUT / 'icon.png')
-# Adaptive icon: the safe zone is the middle 66%, so the egg is smaller.
-place(1024, 10, (0, 0, 0, 0)).save(OUT / 'android-icon-foreground.png')
+Image.open(icon).convert('RGB').resize((1024, 1024), Image.LANCZOS).save(OUT / 'icon.png')
+# Adaptive icon: the safe zone is the middle 66%, so the sprite is smaller.
+place(1024, 600, CLEAR).save(OUT / 'android-icon-foreground.png')
 Image.new('RGBA', (1024, 1024), SKY).save(OUT / 'android-icon-background.png')
-mono = place(1024, 10, (0, 0, 0, 0))
-alpha = mono.getchannel('A')
-Image.merge('RGBA', (alpha.point(lambda a: 255), alpha.point(lambda a: 255), alpha.point(lambda a: 255), alpha)).save(
-    OUT / 'android-icon-monochrome.png'
-)
-place(512, 8, (0, 0, 0, 0)).save(OUT / 'splash-icon.png')
+alpha = place(1024, 600, CLEAR).getchannel('A')
+white = Image.new('L', alpha.size, 255)
+Image.merge('RGBA', (white, white, white, alpha)).save(OUT / 'android-icon-monochrome.png')
+place(512, 480, CLEAR).save(OUT / 'splash-icon.png')
 print('icons written to', OUT)

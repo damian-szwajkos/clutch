@@ -1,88 +1,102 @@
-import { Link, Redirect, useFocusEffect } from 'expo-router';
+import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ClutchNative, { type NativePermissions } from 'clutch-native';
-import { eggIcon, kindOf, lookSprite, STAGE_NAMES, stageOf } from '@/content/dragons';
-import { t } from '@/content/texts';
-import type { Dragon } from '@/db/repo';
+import { kindOf, labelOf, lookSprite, STAGE_NAMES, stageOf } from '@/content/dragons';
+import { fmtMinutes, t } from '@/content/texts';
+import { statSessions, type Dragon } from '@/db/repo';
 import { cracksForXp, levelForXp } from '@/domain/progress';
-import { eggProgress, HATCH_LEVEL, HATCH_XP, levelProgress, minutesToNextStage, nextStage, STAGE_FROM_LEVEL } from '@/domain/rules';
+import {
+  eggProgress,
+  HATCH_LEVEL,
+  HATCH_XP,
+  isHatched,
+  levelProgress,
+  minutesToNextLevel,
+  minutesToNextStage,
+  nextStage,
+  STAGE_FROM_LEVEL,
+} from '@/domain/rules';
+import { localDay, weekMinutes, weekStart } from '@/domain/stats';
 import { useClutch } from '@/state/ClutchProvider';
 import { colors, space } from '@/theme';
-import { PixelButton } from '@/ui/PixelButton';
-import { ProgressBlocks, XpBar } from '@/ui/ProgressBlocks';
+import { Button } from '@/ui/Button';
+import { IconButton } from '@/ui/IconButton';
+import { ProgressBar, Steps } from '@/ui/Progress';
 import { NestScene } from '@/ui/Scene';
-import { Sprite } from '@/ui/Sprite';
+import { Sheet } from '@/ui/Sheet';
 import { T } from '@/ui/Text';
+import { Tile } from '@/ui/Tile';
+
+/** Room under the picture for the panel and the tab bar. The egg tells a story, so it needs more. */
+const DRAGON_PANEL = 372;
+const EGG_PANEL = 424;
+
+/** Focus minutes since Monday, over all dragons. */
+async function minutesThisWeek(now = Date.now()) {
+  const monday = weekStart(localDay(now, -new Date(now).getTimezoneOffset()));
+  return weekMinutes(await statSessions(), monday).reduce((a, b) => a + b, 0);
+}
 
 export default function Nest() {
-  const { current, scan, begin } = useClutch();
+  const { dragons, current, scan, begin } = useClutch();
   const insets = useSafeAreaInsets();
   const [perms, setPerms] = useState<NativePermissions | null>(null);
 
+  const [weekly, setWeekly] = useState<number | null>(null);
+
+  // `dragons` is loaded again after every session, so the week follows it.
   useFocusEffect(
     useCallback(() => {
       ClutchNative.getPermissions().then(setPerms).catch(() => {});
-    }, []),
+      minutesThisWeek().then(setWeekly).catch(() => {});
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dragons]),
   );
 
-  // Hatched but not named yet: naming comes first.
-  if (current && current.xp >= HATCH_XP && !current.name) {
+  // Just hatched: Hatch says hello and offers a name first.
+  if (current && isHatched(current.xp) && !current.name) {
     return <Redirect href={{ pathname: '/hatch', params: { id: current.id } }} />;
   }
 
   const isEgg = !current || stageOf(current) === 'egg';
-  // A brand-new egg shows "Start the first session" instead of the tap line.
+  // A brand-new egg shows "Start the first session" instead of the scan button.
   const firstSession = !!current && isEgg && current.xp === 0;
-  const subject = current ? lookSprite(current) : null;
 
   return (
-    <ScrollView style={styles.fill} contentContainerStyle={{ paddingBottom: space.l }} bounces={false}>
+    <ScrollView style={styles.fill} contentContainerStyle={{ paddingBottom: space.m }} bounces={false}>
       <NestScene
-        subject={subject}
-        isEgg={isEgg}
-        accessibilityLabel={current ? (current.name ?? t.nest.eggSubtitle(kindOf(current.kind).name, 1)) : undefined}
+        subject={current ? lookSprite(current) : null}
+        stage={current ? stageOf(current) : 'egg'}
+        panel={isEgg ? EGG_PANEL : DRAGON_PANEL}
+        accessibilityLabel={current ? labelOf(current) : undefined}
         overlay={
-          <View style={[styles.header, { paddingTop: insets.top + space.m }]}>
+          <View style={[styles.header, { paddingTop: insets.top + space.s }]}>
             <View style={styles.headerText}>
-              {current ? <Title dragon={current} /> : <T variant="pixel44">{t.nest.noDragons}</T>}
+              {current ? <Title dragon={current} /> : <T variant="title">{t.nest.noDragons}</T>}
             </View>
-            {__DEV__ ? (
-              <Link href="/dev" asChild>
-                <Pressable accessibilityRole="button" hitSlop={12}>
-                  <T variant="small">{t.nest.devButton}</T>
-                </Pressable>
-              </Link>
-            ) : null}
+            <IconButton icon="settings" label={t.settings.title} onPress={() => router.push('/settings')} />
           </View>
         }
       />
 
-      <View style={styles.body}>
+      <Sheet>
         <PermissionHint perms={perms} />
-        {current ? (
-          isEgg ? (
-            <EggPanel dragon={current} onStartFirst={() => begin(current.id)} />
-          ) : (
-            <DragonPanel dragon={current} />
-          )
-        ) : (
-          <T>{t.nest.noDragonsBody}</T>
-        )}
+        {!current ? <T>{t.nest.noDragonsBody}</T> : isEgg ? <EggPanel dragon={current} /> : <DragonPanel dragon={current} />}
         {current && !firstSession ? (
-          <View style={styles.tapRow}>
-            <Sprite sprite={eggIcon(current.kind)} maxWidth={36} maxHeight={44} />
-            <View style={styles.fill}>
-              <T variant="textBold">{t.nest.tapToStart}</T>
-              {!isEgg ? <T>{t.nest.dragonLine(current.name ?? '', minutesToNextStage(current.xp))}</T> : null}
-            </View>
+          <View style={styles.tiles}>
+            <Fact background={kindOf(current.kind).tile} label={isEgg ? t.nest.toHatch : t.nest.toNextLevel} minutes={isEgg ? minutesToNextStage(current.xp)! : minutesToNextLevel(current.xp)} />
+            <Fact background={current.kind === 'frost' ? colors.soft : colors.sky} label={t.nest.thisWeek} minutes={weekly} />
           </View>
         ) : null}
-        {firstSession ? null : (
-          <PixelButton label={t.tap.scanButton} onPress={scan} accessibilityHint={t.tap.hintBody} />
+        {Platform.OS === 'android' && current && !firstSession ? <T variant="small">{t.nest.tapToStart}</T> : null}
+        {firstSession ? (
+          <Button label={t.nest.startFirst} onPress={() => begin(current.id)} />
+        ) : (
+          <Button label={t.tap.scanButton} onPress={scan} accessibilityHint={t.tap.hintBody} />
         )}
-      </View>
+      </Sheet>
     </ScrollView>
   );
 }
@@ -90,46 +104,48 @@ export default function Nest() {
 function Title({ dragon }: { dragon: Dragon }) {
   const level = levelForXp(dragon.xp);
   const stage = stageOf(dragon);
-  if (stage === 'egg') {
-    return (
-      <>
-        <T variant="pixel44">{t.nest.eggTitle(cracksForXp(dragon.xp))}</T>
-        <T variant="label">{t.nest.eggSubtitle(kindOf(dragon.kind).name, level)}</T>
-      </>
-    );
-  }
+  const isEgg = stage === 'egg';
   return (
     <>
-      <T variant="pixel49">{dragon.name}</T>
-      <T variant="label">{t.nest.dragonSubtitle(STAGE_NAMES[stage], level)}</T>
+      <T variant="hero" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} accessibilityRole="header">
+        {isEgg ? t.nest.eggTitle(cracksForXp(dragon.xp)) : dragon.name}
+      </T>
+      <T variant="label" style={styles.subtitle}>
+        {isEgg ? t.nest.eggSubtitle(kindOf(dragon.kind).name, level) : t.nest.dragonSubtitle(STAGE_NAMES[stage], level)}
+      </T>
     </>
   );
 }
 
-function EggPanel({ dragon, onStartFirst }: { dragon: Dragon; onStartFirst: () => void }) {
+function Fact({ label, minutes, background }: { label: string; minutes: number | null; background: string }) {
+  return (
+    <Tile background={background} style={styles.fact} accessible>
+      <T variant="small" style={styles.factLabel}>
+        {label}
+      </T>
+      <T variant="heading">{minutes === null ? '' : fmtMinutes(minutes)}</T>
+    </Tile>
+  );
+}
+
+function EggPanel({ dragon }: { dragon: Dragon }) {
   const p = eggProgress(dragon.xp);
   const sessionsLeft = Math.max(1, Math.ceil((HATCH_XP - dragon.xp) / 250));
   const story = t.nest.eggStory(p.cracks, sessionsLeft);
   const bold = t.nest.eggStoryBold(p.cracks);
-  const firstTime = dragon.xp === 0;
   return (
-    <View style={styles.panel}>
+    <>
       <View style={styles.between}>
-        <T variant="label">{t.nest.eggXp(p.xp, p.of)}</T>
-        <T variant="label">{t.nest.hatchesAt(HATCH_LEVEL)}</T>
+        <T variant="heading">{t.nest.eggXp(p.xp, p.of)}</T>
+        <T variant="small">{t.nest.hatchesAt(HATCH_LEVEL)}</T>
       </View>
-      <ProgressBlocks count={4} filled={Math.floor(dragon.xp / 250)} accessibilityLabel={t.nest.eggXp(p.xp, p.of)} />
+      <Steps count={4} filled={Math.floor(dragon.xp / 250)} accessibilityLabel={t.nest.eggXp(p.xp, p.of)} />
       <T>
         <T variant="textBold">{bold}</T>
         {story.slice(bold.length)}
       </T>
-      {firstTime ? (
-        <>
-          <T>{t.nest.firstTapNote}</T>
-          <PixelButton label={t.nest.startFirst} onPress={onStartFirst} />
-        </>
-      ) : null}
-    </View>
+      {dragon.xp === 0 ? <T variant="small">{t.nest.firstTapNote}</T> : null}
+    </>
   );
 }
 
@@ -137,13 +153,13 @@ function DragonPanel({ dragon }: { dragon: Dragon }) {
   const lp = levelProgress(dragon.xp);
   const next = nextStage(stageOf(dragon));
   return (
-    <View style={styles.panel}>
+    <>
       <View style={styles.between}>
-        <T variant="label">{t.nest.xpOf(lp.into, lp.span)}</T>
-        <T variant="label">{next ? t.nest.evolvesAt(STAGE_FROM_LEVEL[next]) : t.nest.topStage}</T>
+        <T variant="heading">{t.nest.xpOf(lp.into, lp.span)}</T>
+        <T variant="small">{next ? t.nest.evolvesAt(STAGE_FROM_LEVEL[next]) : t.nest.topStage}</T>
       </View>
-      <XpBar fraction={lp.fraction} />
-    </View>
+      <ProgressBar fraction={lp.fraction} />
+    </>
   );
 }
 
@@ -157,22 +173,23 @@ function PermissionHint({ perms }: { perms: NativePermissions | null }) {
   else if (!perms.tagLaunch) ((text = t.tap.tagLaunchOff), (which = 'tagLaunch'));
   if (!text) return null;
   return (
-    <View style={styles.hint}>
+    <Tile style={styles.hint}>
       <T variant="textBold">{text}</T>
       {which && Platform.OS === 'android' ? (
-        <PixelButton small variant="quiet" label={t.common.openSettings} onPress={() => ClutchNative.openPermissionSettings(which!)} />
+        <Button small variant="dark" label={t.common.openSettings} onPress={() => ClutchNative.openPermissionSettings(which!)} />
       ) : null}
-    </View>
+    </Tile>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.paper },
-  header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: space.l },
-  headerText: { flex: 1, gap: 2 },
-  body: { padding: space.l, gap: space.m, borderTopWidth: 3, borderTopColor: colors.ink },
-  panel: { gap: space.s },
-  between: { flexDirection: 'row', justifyContent: 'space-between' },
-  tapRow: { flexDirection: 'row', gap: space.m, alignItems: 'center' },
-  hint: { gap: space.s, padding: space.m, backgroundColor: colors.yellow, borderWidth: 3, borderColor: colors.ink },
+  fill: { flex: 1, backgroundColor: colors.white },
+  header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: space.l, gap: space.s },
+  headerText: { flex: 1 },
+  subtitle: { fontSize: 17, lineHeight: 22 },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  tiles: { flexDirection: 'row', gap: 10 },
+  fact: { flex: 1, borderRadius: 20, paddingHorizontal: space.m, paddingVertical: 11, gap: 1 },
+  factLabel: { color: colors.ink },
+  hint: { padding: space.m },
 });

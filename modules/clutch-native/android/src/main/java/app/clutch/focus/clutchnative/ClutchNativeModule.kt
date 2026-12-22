@@ -53,6 +53,9 @@ class StartRequestRecord : Record {
   @Field val blockScreen: BlockScreenRecord = BlockScreenRecord()
   @Field val runningNotice: NoticeRecord = NoticeRecord()
   @Field val finishNotice: NoticeRecord = NoticeRecord()
+  @Field val pausedNotice: NoticeRecord = NoticeRecord()
+  @Field val resumeNotice: NoticeRecord = NoticeRecord()
+  @Field val pauseLimitMs: Double = 0.0
 }
 
 class AlreadyRunningException : CodedException("A session is already running")
@@ -184,6 +187,9 @@ class ClutchNativeModule : Module() {
           startElapsed = android.os.SystemClock.elapsedRealtime(),
           bootCount = store.bootCount(),
           heartbeatElapsedMs = 0L,
+          pausedAtElapsed = null,
+          pausedTotalMs = 0L,
+          pauseLimitMs = request.pauseLimitMs.toLong(),
           blockedPackages = request.blockedPackages,
           blockTitle = request.blockScreen.title,
           blockBody = request.blockScreen.body,
@@ -191,6 +197,10 @@ class ClutchNativeModule : Module() {
           spriteUri = request.blockScreen.spriteUri,
           runningTitle = request.runningNotice.title,
           runningBody = request.runningNotice.body,
+          pausedTitle = request.pausedNotice.title,
+          pausedBody = request.pausedNotice.body,
+          resumeTitle = request.resumeNotice.title,
+          resumeBody = request.resumeNotice.body,
           finishTitle = request.finishNotice.title,
           finishBody = request.finishNotice.body,
         )
@@ -216,7 +226,23 @@ class ClutchNativeModule : Module() {
         "plannedMinutes" to a.plannedMinutes,
         "startedAt" to a.startedAt.toDouble(),
         "endsAt" to store.endsAt(a).toDouble(),
+        "pausedUntil" to
+          if (store.isPaused(a)) (System.currentTimeMillis() + store.pauseLeftMs(a)).toDouble() else null,
+        "pauseLeftMs" to store.pauseLeftMs(a).toDouble(),
       )
+    }
+
+    // Starting the running service again makes it read the new state.
+    AsyncFunction("pauseSession") {
+      val done = store.pause()
+      if (done) FocusService.start(context)
+      done
+    }
+
+    AsyncFunction("resumeSession") {
+      val done = store.resume()
+      if (done) FocusService.start(context)
+      done
     }
 
     Function("takeFinishedSessions") {
@@ -229,13 +255,20 @@ class ClutchNativeModule : Module() {
       store.confirmSaved(id)
     }
 
-    Function("debugFinishNow") {
+    Function("debugFinish") { outcome: String ->
       if (!BuildConfig.DEBUG) return@Function
       val a = store.active() ?: return@Function
-      store.finish(a, "completed", a.plannedMs)
+      val completed = outcome == "completed"
+      store.finish(a, outcome, if (completed) a.plannedMs else store.elapsedMs(a) ?: a.heartbeatElapsedMs)
       FocusService.stop(context)
-      FocusService.notifyFinished(context, a)
+      if (completed) FocusService.notifyFinished(context, a)
       sendEvent("onSessionFinished", mapOf("id" to a.id))
+    }
+
+    // The service reads the new time in onStartCommand, so `reschedule` is not needed here.
+    Function("debugSkip") { ms: Double, _: Boolean ->
+      if (BuildConfig.DEBUG && store.skip(ms.toLong())) runCatching { FocusService.start(context) }
+      Unit
     }
   }
 
@@ -249,6 +282,7 @@ class ClutchNativeModule : Module() {
     "endsAt" to o.getLong("endsAt").toDouble(),
     "endedAt" to o.getLong("endedAt").toDouble(),
     "elapsedMs" to o.getLong("elapsedMs").toDouble(),
+    "pausedMs" to o.optLong("pausedMs", 0L).toDouble(),
     "outcome" to o.getString("outcome"),
   )
 
