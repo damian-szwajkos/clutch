@@ -94,8 +94,8 @@ class BlockActivity : Activity() {
         runCatching {
           val path = Uri.parse(uri).path ?: uri
           BitmapFactory.decodeFile(path)?.let { bmp ->
-            // Pixel art: no smoothing.
-            setImageDrawable(BitmapDrawable(resources, bmp).apply { isFilterBitmap = false })
+            // The art is smooth, so let Android smooth it when it scales.
+            setImageDrawable(BitmapDrawable(resources, bmp).apply { isFilterBitmap = true })
           }
         }
       }

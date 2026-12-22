@@ -12,6 +12,9 @@ export const colors = {
   lcdMid: '#8ea36a',
   lcdDim: '#5d7442',
   lcdInk: '#26341b',
+  /** Focus screen: a night sky with pale text. */
+  focusSky: '#0b2a36',
+  focusInk: '#e9f0dc',
   white: '#ffffff',
   grey: '#9aa3b2',
 } as const;
@@ -30,7 +33,7 @@ export const type = {
   pixel34: { fontFamily: fonts.pixel, fontSize: 34, lineHeight: 36, color: colors.ink },
   pixel44: { fontFamily: fonts.pixel, fontSize: 44, lineHeight: 46, color: colors.ink },
   pixel49: { fontFamily: fonts.pixel, fontSize: 49, lineHeight: 50, color: colors.ink },
-  timer: { fontFamily: fonts.pixel, fontSize: 151, lineHeight: 140, color: colors.lcdInk },
+  timer: { fontFamily: fonts.pixel, fontSize: 151, lineHeight: 140, color: colors.focusInk },
   text: { fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.ink },
   textBold: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 22, color: colors.ink },
   label: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 19, color: colors.ink },

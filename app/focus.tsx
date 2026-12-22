@@ -1,10 +1,10 @@
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { BackHandler, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Image, Modal, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ClutchNative, { type ActiveSession } from 'clutch-native';
-import { SCENE, sprite, spriteNames } from '@/content/artPack';
-import { lcdSprite, stageOf } from '@/content/dragons';
+import { sprite, spriteNames } from '@/content/artPack';
+import { lookSprite, stageOf } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { xpForSession } from '@/domain/progress';
 import { focusBlocks } from '@/domain/rules';
@@ -15,12 +15,12 @@ import { colors, space } from '@/theme';
 import { PixelBox } from '@/ui/PixelBox';
 import { PixelButton } from '@/ui/PixelButton';
 import { ProgressBlocks } from '@/ui/ProgressBlocks';
-import { snapArtScale, Sprite } from '@/ui/Sprite';
+import { Sprite } from '@/ui/Sprite';
 import { T } from '@/ui/Text';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** The quiet green LCD. All colour drops away while a session runs. */
+/** A quiet night: dark sky, pale text and the dragon, nothing else. */
 export default function Focus() {
   const { tap, dragons, dispatch, sync, scan, refresh } = useClutch();
   const insets = useSafeAreaInsets();
@@ -68,7 +68,6 @@ export default function Focus() {
   const isEgg = stageOf(dragon) === 'egg';
   const minutes = Math.floor(left / 60_000);
   const seconds = Math.floor((left % 60_000) / 1000);
-  const s = snapArtScale(width / SCENE.width, 'fit');
 
   const asking = tap.kind === 'running' && tap.endAvailableAt !== null;
   const endReady = canConfirmEnd(tap, now);
@@ -76,6 +75,7 @@ export default function Focus() {
 
   return (
     <View style={[styles.fill, { paddingTop: insets.top + space.m }]}>
+      <Image source={sprite(spriteNames.sceneFocus).source} style={styles.sky} resizeMode="cover" />
       <View style={styles.pad}>
         <T variant="pixel29" style={styles.ink}>
           {isEgg ? t.focus.titleEgg : t.focus.titleDragon(dragon.name ?? '')}
@@ -86,9 +86,9 @@ export default function Focus() {
         <ProgressBlocks
           count={blocks.count}
           filled={filled}
-          fill={colors.lcdInk}
-          empty={colors.lcd}
-          border={colors.lcdInk}
+          fill={colors.focusInk}
+          empty={colors.focusSky}
+          border={colors.focusInk}
           height={16}
           gap={2}
         />
@@ -103,40 +103,39 @@ export default function Focus() {
       </View>
 
       <View style={styles.stage}>
-        <Sprite sprite={lcdSprite(dragon)} maxHeight={200} maxWidth={width * 0.7} bob />
-        <Sprite sprite={sprite(spriteNames.sceneLcdHills)} scale={s} style={styles.hills} />
+        <Sprite sprite={lookSprite(dragon)} maxHeight={200} maxWidth={width * 0.7} bob />
       </View>
 
       <View style={[styles.pad, styles.bottom, { paddingBottom: insets.bottom + space.m }]}>
         <T variant="small" style={styles.ink}>
           {t.focus.needToStop}
         </T>
-        {Platform.OS === 'ios' ? <PixelButton variant="lcd" small label={t.tap.scanButton} onPress={scan} /> : null}
+        {Platform.OS === 'ios' ? <PixelButton variant="focus" small label={t.tap.scanButton} onPress={scan} /> : null}
         {__DEV__ ? (
           <View style={styles.devRow}>
             {isEgg ? (
               <PixelButton
-                variant="lcd"
+                variant="focus"
                 small
                 style={styles.flex}
                 label={t.focus.devSkipAhead}
                 onPress={() => devAddMinutes(dragon.id, 50).then(refresh)}
               />
             ) : null}
-            <PixelButton variant="lcd" small style={styles.flex} label={t.focus.devSkipEnd} onPress={() => ClutchNative.debugFinishNow()} />
+            <PixelButton variant="focus" small style={styles.flex} label={t.focus.devSkipEnd} onPress={() => ClutchNative.debugFinishNow()} />
           </View>
         ) : null}
       </View>
 
       <Modal visible={asking} transparent animationType="fade" onRequestClose={() => dispatch({ type: 'dismissEnd' })}>
         <View style={styles.scrim}>
-          <PixelBox background={colors.lcd} borderColor={colors.lcdInk} style={styles.dialog}>
+          <PixelBox background={colors.focusSky} borderColor={colors.focusInk} style={styles.dialog}>
             <T variant="pixel34" style={styles.ink}>
               {t.focus.endTitle}
             </T>
             <T style={styles.ink}>{t.focus.endBody}</T>
             <PixelButton
-              variant="lcd"
+              variant="focus"
               disabled={!endReady}
               label={endReady ? t.focus.endButton : t.focus.endWait(Math.max(0, waitSeconds))}
               onPress={() => dispatch({ type: 'confirmEnd', at: Date.now() })}
@@ -150,14 +149,14 @@ export default function Focus() {
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.lcd },
+  fill: { flex: 1, backgroundColor: colors.focusSky },
   flex: { flex: 1 },
   pad: { paddingHorizontal: space.l, gap: space.s },
-  ink: { color: colors.lcdInk },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
-  hills: { marginTop: -24 },
-  bottom: { borderTopWidth: 3, borderTopColor: colors.lcdInk, paddingTop: space.m, backgroundColor: colors.lcd },
+  ink: { color: colors.focusInk },
+  stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: space.l },
+  sky: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
+  bottom: { borderTopWidth: 3, borderTopColor: colors.focusInk, paddingTop: space.m, backgroundColor: colors.focusSky },
   devRow: { flexDirection: 'row', gap: space.s },
-  scrim: { flex: 1, backgroundColor: 'rgba(38,52,27,0.6)', justifyContent: 'center', padding: space.l },
+  scrim: { flex: 1, backgroundColor: 'rgba(5,20,27,0.7)', justifyContent: 'center', padding: space.l },
   dialog: { padding: space.l, gap: space.m },
 });

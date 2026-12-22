@@ -62,6 +62,7 @@ to the iOS work below. Everything else in the brief still holds.
 
 ## Art packs
 - npm run assets [-- folder]   copy sprites and regenerate
-  src/content/sprites.generated.ts (default: docs/assets/sprites)
+  src/content/sprites.generated.ts (default: docs/assets/ludo/sprites,
+  made in Ludo.ai; the brief's pixel art is still in docs/assets/sprites)
 - Sprite names are decided in src/content/artPack.ts, kinds in
   src/content/dragons.ts. Screens never build sprite names.

@@ -97,10 +97,12 @@ npm run assets -- path/to/your/sprites
 ```
 
 This copies the PNGs to `assets/sprites/` and regenerates `src/content/sprites.generated.ts`.
+Without a folder it uses `docs/assets/ludo/sprites`, the art made in Ludo.ai.
+`scripts/build-ludo-pack.py` makes that folder from the original Ludo.ai images.
 If the names or export scale differ, change `src/content/artPack.ts`
-(`EXPORT_SCALE`, `spriteNames`, `SCENE`). A new kind is one entry in `src/content/dragons.ts`.
+(`EXPORT_SCALE`, `PIXEL_ART`, `spriteNames`, `SCENE`). A new kind is one entry in `src/content/dragons.ts`.
 `npm test` fails if a kind is missing a sprite. App icons:
-`python3 scripts/make-icons.py path/to/egg.png`.
+`python3 scripts/make-icons.py path/to/icon.png path/to/sprite.png`.
 
 ## Checks only a real phone can do
 

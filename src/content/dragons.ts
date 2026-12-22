@@ -59,4 +59,3 @@ export function stageSprite(kind: string, stage: Stage, sex: Sex | null): Sprite
 
 export const eggIcon = (kind: string) => sprite(spriteNames.eggIcon(kind), spriteNames.eggIcon('ember'));
 export const hatchingSprite = (kind: string) => sprite(spriteNames.hatching(kind), spriteNames.hatching('ember'));
-export const lcdSprite = (d: { xp: number; sex: Sex | null }) => sprite(spriteNames.lcd(stageOf(d), d.sex));

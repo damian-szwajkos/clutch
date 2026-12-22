@@ -1,11 +1,12 @@
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { colors, fonts, pixel } from '@/theme';
 
-type Variant = 'primary' | 'lcd' | 'quiet';
+type Variant = 'primary' | 'lcd' | 'focus' | 'quiet';
 
 const PALETTE: Record<Variant, { face: string; strip: string; text: string; border: string }> = {
   primary: { face: colors.orange, strip: colors.orangeDark, text: colors.ink, border: colors.ink },
   lcd: { face: colors.lcdInk, strip: colors.lcdInk, text: colors.lcd, border: colors.lcdInk },
+  focus: { face: colors.focusInk, strip: colors.lcdMid, text: colors.focusSky, border: colors.focusSky },
   quiet: { face: colors.white, strip: colors.grey, text: colors.ink, border: colors.ink },
 };
 

@@ -41,7 +41,7 @@ export default function Nest() {
     <ScrollView style={styles.fill} contentContainerStyle={{ paddingBottom: space.l }} bounces={false}>
       <NestScene
         subject={subject}
-        isEgg={isEgg}
+        stage={current ? stageOf(current) : 'egg'}
         accessibilityLabel={current ? (current.name ?? t.nest.eggSubtitle(kindOf(current.kind).name, 1)) : undefined}
         overlay={
           <View style={[styles.header, { paddingTop: insets.top + space.m }]}>

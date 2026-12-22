@@ -9,8 +9,14 @@ import type { Stage } from '@/domain/progress';
 import type { Sex } from '@/domain/rules';
 import { SPRITES, SPRITE_SIZES, type SpriteKey } from './sprites.generated';
 
-/** PNG pixels per art pixel. The brief's pack is exported at 8x. */
+/** PNG pixels per art pixel. Sizes in this file are in art pixels. */
 export const EXPORT_SCALE = 8;
+
+/**
+ * True for pixel art: sprites then only scale in whole screen pixels, so edges
+ * stay sharp. The Ludo.ai pack is smooth, so it may scale freely.
+ */
+export const PIXEL_ART = false;
 
 /** Number in the file name for each stage after the egg. */
 const STAGE_NUMBER: Record<Exclude<Stage, 'egg'>, number> = {
@@ -31,16 +37,10 @@ export const spriteNames = {
     SHARED_LOOK.includes(stage)
       ? `dragon-${kind}-${STAGE_NUMBER[stage]}-${stage}`
       : `dragon-${kind}-${sex}-${STAGE_NUMBER[stage]}-${stage}`,
-  /** LCD focus art is shared by all kinds. */
-  lcd: (stage: Stage, sex: Sex | null) =>
-    stage === 'egg'
-      ? 'lcd-egg'
-      : SHARED_LOOK.includes(stage)
-        ? `lcd-${STAGE_NUMBER[stage]}-${stage}`
-        : `lcd-${sex ?? 'm'}-${STAGE_NUMBER[stage]}-${stage}`,
-  sceneSky: 'scene-sky',
+  /** The whole nest picture, and its front rim again on a clear background. */
   sceneNest: 'scene-nest',
-  sceneLcdHills: 'scene-lcd-hills',
+  sceneNestFront: 'scene-nest-front',
+  sceneFocus: 'scene-focus',
 } as const;
 
 export function hasSprite(name: string): name is SpriteKey {
@@ -60,12 +60,14 @@ export function sprite(name: string, fallback?: string): SpriteRef {
 export const artSize = (s: SpriteRef) => ({ w: s.w / EXPORT_SCALE, h: s.h / EXPORT_SCALE });
 
 /**
- * Scene layout in art pixels. The sky and the nest share one size and are
- * stacked; the egg or dragon stands with its bottom at `restY`, drawn
- * between the sky and the nest so the nest's rim sits in front of the egg.
+ * Scene layout in art pixels. The egg or dragon stands with its bottom at
+ * `restY`, centred on `centerX`, drawn between the nest and its front rim.
+ * `subjectScale` makes a dragon grow with its stage; 1 is the sprite's own size.
  */
 export const SCENE = {
-  width: 78,
-  height: 90,
-  restY: { egg: 80, dragon: 77 },
+  width: 166,
+  height: 191.5,
+  centerX: 84.4,
+  restY: 147.5,
+  subjectScale: { egg: 1, sootling: 1, scorchet: 1.1, cindrake: 1.25, highwyrm: 1.5 } satisfies Record<Stage, number>,
 } as const;
