@@ -282,6 +282,7 @@ class ClutchNativeModule : Module() {
     "endsAt" to o.getLong("endsAt").toDouble(),
     "endedAt" to o.getLong("endedAt").toDouble(),
     "elapsedMs" to o.getLong("elapsedMs").toDouble(),
+    "pausedMs" to o.optLong("pausedMs", 0L).toDouble(),
     "outcome" to o.getString("outcome"),
   )
 

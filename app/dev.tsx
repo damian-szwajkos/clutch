@@ -6,13 +6,13 @@ import ClutchNative, { type NativePermissions, type Outcome } from 'clutch-nativ
 import { KINDS, kindOf, STAGE_NAMES, stageOf } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { resetDatabase } from '@/db/client';
-import { getSetting, setSetting, type Dragon } from '@/db/repo';
+import { getSetting, setSetting, unsentChanges, type Dragon } from '@/db/repo';
 import { TEST_SPEEDS } from '@/domain/devtools';
 import { encodeEggPayload, newEggId } from '@/domain/egg';
 import { levelForXp } from '@/domain/progress';
 import { STAGE_ORDER } from '@/domain/rules';
 import { writeEgg } from '@/nfc/eggTag';
-import { devAddMinutes, devAddSamples, devJumpToStage, setTestSpeed, useTestSpeed } from '@/session/dev';
+import { devAddHistory, devAddMinutes, devAddSamples, devJumpToStage, setTestSpeed, useTestSpeed } from '@/session/dev';
 import { useClutch } from '@/state/ClutchProvider';
 import { colors, space } from '@/theme';
 import { PixelBox } from '@/ui/PixelBox';
@@ -36,6 +36,7 @@ export default function Dev() {
   const [forced, setForced] = useState<string | null>(null);
   const [perms, setPerms] = useState<NativePermissions | null>(null);
   const [busy, setBusy] = useState(false);
+  const [unsent, setUnsent] = useState<{ dragons: number; sessions: number } | null>(null);
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
@@ -44,6 +45,13 @@ export default function Dev() {
     const id = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(id);
   }, []);
+
+  // `dragons` is loaded again after every change, so this follows it.
+  useEffect(() => {
+    unsentChanges()
+      .then((c) => setUnsent({ dragons: c.dragons.length, sessions: c.sessions.length }))
+      .catch(() => {});
+  }, [dragons]);
 
   /** One database change at a time. */
   const run = useCallback(
@@ -305,6 +313,15 @@ export default function Dev() {
         ) : null}
         <PixelButton small variant="quiet" label={t.dev.openSetup} onPress={() => router.push('/setup')} />
         <PixelButton small variant="quiet" disabled={busy || !!running} label={t.dev.samples} onPress={() => run(devAddSamples)} />
+        <PixelButton
+          small
+          variant="quiet"
+          disabled={busy || !!running || !dragons.length}
+          label={t.dev.history}
+          onPress={() => run(() => devAddHistory(dragons))}
+        />
+        <T variant="small">{t.dev.historyHint}</T>
+        {unsent ? <T variant="small">{t.dev.account(unsent.dragons, unsent.sessions)}</T> : null}
         <PixelButton small variant="quiet" disabled={busy || !!running} label={t.dev.reset} onPress={confirmDelete} />
       </Section>
     </Screen>

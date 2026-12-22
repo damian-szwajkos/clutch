@@ -28,6 +28,8 @@ export type FinishedSession = SessionPlan & {
   endedAt: number;
   /** Focus time without pauses, from a monotonic clock. For `interrupted`, up to the last saved heartbeat. */
   elapsedMs: number;
+  /** All pauses together. */
+  pausedMs: number;
   outcome: Outcome;
 };
 

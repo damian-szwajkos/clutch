@@ -46,4 +46,25 @@ export const MIGRATIONS: readonly string[] = [
   );
   INSERT INTO block_list (id, name) VALUES ('${DEFAULT_BLOCK_LIST_ID}', 'Default');
   `,
+
+  // 2: focus and pause time per session, for the statistics. And what a later
+  // sync needs: when a dragon last changed, and when each row was last sent
+  // (synced_at stays NULL while there are no accounts). XP and the block list
+  // don't count as a change: XP comes from the sessions, and blocked apps
+  // never leave the phone.
+  `
+  ALTER TABLE session ADD COLUMN focus_minutes INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE session ADD COLUMN paused_ms INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE session ADD COLUMN synced_at INTEGER;
+  UPDATE session SET focus_minutes = xp_awarded / 10;
+  ALTER TABLE dragon ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE dragon ADD COLUMN synced_at INTEGER;
+  UPDATE dragon SET updated_at = MAX(created_at, COALESCE(hatched_at, 0));
+  CREATE TRIGGER dragon_changed AFTER UPDATE OF name, sex, hatched_at, default_minutes, session_type ON dragon
+  WHEN OLD.name IS NOT NEW.name OR OLD.sex IS NOT NEW.sex OR OLD.hatched_at IS NOT NEW.hatched_at
+    OR OLD.default_minutes IS NOT NEW.default_minutes OR OLD.session_type IS NOT NEW.session_type
+  BEGIN
+    UPDATE dragon SET updated_at = CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER) WHERE id = NEW.id;
+  END;
+  `,
 ];

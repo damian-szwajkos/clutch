@@ -18,7 +18,7 @@ import { T } from '@/ui/Text';
 async function exportSessions(say: (s: string) => void) {
   const rows = await allSessions();
   if (!rows.length) return say(t.dragons.exportEmpty);
-  const header = 'session_id\tdragon\tkind\tplanned_min\tstarted_at_utc\tutc_offset_min\tended_at_utc\toutcome\txp';
+  const header = 'session_id\tdragon\tkind\tplanned_min\tstarted_at_utc\tutc_offset_min\tended_at_utc\toutcome\txp\tfocus_min\tpaused_s';
   const lines = rows.map((r) =>
     [
       r.id,
@@ -30,6 +30,8 @@ async function exportSessions(say: (s: string) => void) {
       new Date(r.ended_at).toISOString(),
       r.outcome,
       r.xp_awarded,
+      r.focus_minutes,
+      Math.round(r.paused_ms / 1000),
     ].join('\t'),
   );
   await Share.share({ title: 'clutch-sessions.tsv', message: [header, ...lines].join('\n') });

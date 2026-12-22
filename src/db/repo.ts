@@ -1,7 +1,9 @@
 import * as Crypto from 'expo-crypto';
 
-import { applyXp, xpForOutcome, type Outcome } from '@/domain/outcome';
+import { applyXp, focusMinutesFor, xpForOutcome, type Outcome } from '@/domain/outcome';
 import { DEFAULT_MINUTES, type SessionType, type Sex } from '@/domain/rules';
+import type { StatSession } from '@/domain/stats';
+import { isUnsent, toCloudDragon, toCloudSession, type CloudChanges } from '@/domain/sync';
 import { getDb } from './client';
 import { DEFAULT_BLOCK_LIST_ID } from './schema';
 
@@ -31,6 +33,8 @@ type DragonRow = {
   block_list_id: string | null;
   created_at: number;
   hatched_at: number | null;
+  updated_at: number;
+  synced_at: number | null;
 };
 
 const toDragon = (r: DragonRow): Dragon => ({
@@ -57,6 +61,9 @@ export type SessionRow = {
   outcome: Outcome;
   xp_awarded: number;
   seen_at: number | null;
+  focus_minutes: number;
+  paused_ms: number;
+  synced_at: number | null;
 };
 
 /** What the native side hands over when a session ends. */
@@ -67,6 +74,7 @@ export type FinishedInput = {
   startedAt: number;
   endedAt: number;
   elapsedMs: number;
+  pausedMs: number;
   outcome: Outcome;
 };
 
@@ -89,11 +97,12 @@ export async function connectEgg(eggId: string, kind: string, now = Date.now()):
   const db = await getDb();
   const id = Crypto.randomUUID();
   await db.runAsync(
-    'INSERT OR IGNORE INTO dragon (id, egg_id, kind, default_minutes, created_at) VALUES (?, ?, ?, ?, ?)',
+    'INSERT OR IGNORE INTO dragon (id, egg_id, kind, default_minutes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
     id,
     eggId,
     kind,
     DEFAULT_MINUTES,
+    now,
     now,
   );
   const row = await db.getFirstAsync<DragonRow>('SELECT * FROM dragon WHERE egg_id = ?', eggId);
@@ -142,8 +151,8 @@ export async function saveFinishedSession(
     const grown = applyXp({ xp: dragon.xp, sex: dragon.sex }, award, opts.random, opts.forceSex);
     const offset = opts.utcOffsetMin ?? -new Date(s.startedAt).getTimezoneOffset();
     await txn.runAsync(
-      `INSERT INTO session (id, dragon_id, planned_minutes, started_at, utc_offset_min, ended_at, outcome, xp_awarded)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO session (id, dragon_id, planned_minutes, started_at, utc_offset_min, ended_at, outcome, xp_awarded, focus_minutes, paused_ms)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       s.id,
       s.dragonId,
       s.plannedMinutes,
@@ -152,6 +161,8 @@ export async function saveFinishedSession(
       s.endedAt,
       s.outcome,
       award,
+      focusMinutesFor(s.outcome, s.elapsedMs, s.plannedMinutes),
+      Math.max(0, Math.round(s.pausedMs)),
     );
     await txn.runAsync(
       'UPDATE dragon SET xp = ?, sex = ?, hatched_at = COALESCE(hatched_at, ?) WHERE id = ?',
@@ -203,6 +214,24 @@ export async function allSessions(): Promise<(SessionRow & { dragon_name: string
     `SELECT s.*, d.name AS dragon_name, d.kind AS kind
      FROM session s JOIN dragon d ON d.id = s.dragon_id ORDER BY s.started_at`,
   );
+}
+
+/** Every session, for the statistics. */
+export async function statSessions(): Promise<StatSession[]> {
+  const db = await getDb();
+  return db.getAllAsync<StatSession>(
+    `SELECT dragon_id AS dragonId, started_at AS startedAt, utc_offset_min AS utcOffsetMin,
+            focus_minutes AS focusMinutes, paused_ms AS pausedMs, outcome
+     FROM session ORDER BY started_at`,
+  );
+}
+
+/** Everything a server would not have yet. Nothing sends it: there are no accounts so far. */
+export async function unsentChanges(): Promise<CloudChanges> {
+  const db = await getDb();
+  const dragons = await db.getAllAsync<DragonRow>('SELECT * FROM dragon ORDER BY created_at');
+  const sessions = await db.getAllAsync<SessionRow>('SELECT * FROM session WHERE synced_at IS NULL ORDER BY started_at');
+  return { dragons: dragons.filter(isUnsent).map(toCloudDragon), sessions: sessions.map(toCloudSession) };
 }
 
 // ---------- block lists ----------

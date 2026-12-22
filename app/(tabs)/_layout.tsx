@@ -6,7 +6,7 @@ import { useClutch } from '@/state/ClutchProvider';
 import { colors, fonts } from '@/theme';
 import { Sprite } from '@/ui/Sprite';
 
-/** Version 1 has three tabs: Nest, Dragons, Growth. */
+/** Nest, Dragons and Growth from the brief, and Stats, which the owner added. */
 export default function TabsLayout() {
   const { tap, current } = useClutch();
   // Never show the colour scene while a session runs.
@@ -44,6 +44,7 @@ export default function TabsLayout() {
         name="growth"
         options={{ title: t.tabs.growth, tabBarIcon: () => <Icon sprite={stageSprite(kind, 'sootling', 'm')} /> }}
       />
+      <Tabs.Screen name="stats" options={{ title: t.tabs.stats, tabBarIcon: () => <BarsIcon /> }} />
     </Tabs>
   );
 }
@@ -52,9 +53,21 @@ function Icon({ sprite, small }: { sprite: ReturnType<typeof eggIcon>; small?: b
   return <Sprite sprite={sprite} maxHeight={small ? 20 : 26} maxWidth={small ? 16 : 30} />;
 }
 
+function BarsIcon() {
+  return (
+    <View style={styles.bars}>
+      {[10, 18, 26].map((height) => (
+        <View key={height} style={[styles.iconBar, { height }]} />
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   bar: { borderTopWidth: 3, borderTopColor: colors.ink, backgroundColor: colors.white },
   item: { paddingTop: 6 },
   label: { fontFamily: fonts.bodyBold, fontSize: 14 },
+  bars: { flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 26 },
+  iconBar: { width: 8, borderWidth: 2, borderColor: colors.ink, backgroundColor: colors.teal },
   pair: { flexDirection: 'row', gap: 2 },
 });

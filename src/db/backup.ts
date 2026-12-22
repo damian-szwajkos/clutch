@@ -24,8 +24,11 @@ export async function exportBackup(platform: BackupPlatform, now = Date.now()): 
   const db = await getDb();
   let backup: Backup | null = null;
   await db.withExclusiveTransactionAsync(async (txn) => {
-    const dragons = await txn.getAllAsync<BackupDragon>('SELECT * FROM dragon ORDER BY created_at');
-    const sessions = await txn.getAllAsync<BackupSession>('SELECT * FROM session ORDER BY started_at');
+    const dragons = await txn.getAllAsync<BackupDragon>(`SELECT id, egg_id, kind, sex, name, xp, default_minutes, session_type, block_list_id, created_at, hatched_at
+       FROM dragon ORDER BY created_at`);
+    const sessions = await txn.getAllAsync<BackupSession>(`SELECT id, dragon_id, planned_minutes, started_at, utc_offset_min, ended_at, outcome, xp_awarded, seen_at,
+              focus_minutes, paused_ms
+       FROM session ORDER BY started_at`);
     const lists = await txn.getAllAsync<{ id: string; name: string }>('SELECT id, name FROM block_list ORDER BY id');
     const apps = await txn.getAllAsync<{ block_list_id: string; package_name: string }>(
       'SELECT block_list_id, package_name FROM block_list_app ORDER BY package_name',
@@ -94,8 +97,8 @@ export async function restoreBackup(
     }
     for (const d of plan.insertDragons) {
       await txn.runAsync(
-        `INSERT INTO dragon (id, egg_id, kind, sex, name, xp, default_minutes, session_type, block_list_id, created_at, hatched_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO dragon (id, egg_id, kind, sex, name, xp, default_minutes, session_type, block_list_id, created_at, hatched_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         d.id,
         d.egg_id,
         d.kind,
@@ -107,6 +110,8 @@ export async function restoreBackup(
         d.block_list_id,
         d.created_at,
         d.hatched_at,
+        // An old file must not look newer than changes made since.
+        d.created_at,
       );
     }
     for (const d of plan.updateDragons) {
@@ -125,8 +130,8 @@ export async function restoreBackup(
     }
     for (const s of plan.insertSessions) {
       await txn.runAsync(
-        `INSERT INTO session (id, dragon_id, planned_minutes, started_at, utc_offset_min, ended_at, outcome, xp_awarded, seen_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO session (id, dragon_id, planned_minutes, started_at, utc_offset_min, ended_at, outcome, xp_awarded, seen_at, focus_minutes, paused_ms)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         s.id,
         s.dragon_id,
         s.planned_minutes,
@@ -136,6 +141,8 @@ export async function restoreBackup(
         s.outcome,
         s.xp_awarded,
         s.seen_at,
+        s.focus_minutes,
+        s.paused_ms,
       );
     }
     if (plan.setCurrentDragonId) {

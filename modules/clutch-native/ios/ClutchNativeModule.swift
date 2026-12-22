@@ -228,6 +228,7 @@ public class ClutchNativeModule: Module {
           "endsAt": $0.endsAt,
           "endedAt": $0.endedAt,
           "elapsedMs": $0.elapsedMs,
+          "pausedMs": $0.pausedMs ?? 0,
           "outcome": $0.outcome,
         ]
       }

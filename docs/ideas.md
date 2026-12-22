@@ -39,8 +39,9 @@ hardware"). Keep this file up to date.
 - **Focus log:** minutes per day against a goal, best hours, sessions finished.
   Bars and a heat map are designed.
   *22 December 2026: the owner wants a statistics screen later. Also show the
-  number of dragons and focus time per dragon. Save focus and pause minutes per
-  session first: pause time is not stored today.*
+  number of dragons and focus time per dragon. Built the same day (Stats tab),
+  with focus and pause time saved per session. A daily goal and a heat map are
+  still for later.*
 - **Workday streaks** that ignore weekends.
 - **A 2-minute break** from the blocked screen, with a limit.
   *22 December 2026: the owner asked for a pause instead, and it is built. The
@@ -73,7 +74,8 @@ hardware"). Keep this file up to date.
   egg id and session id, so restoring twice is safe. No accounts, no server,
   no automatic upload. Accounts and sync are still for later. Android's own
   system backup is limited to the dragon database by backup rules.*
-  *22 December 2026: the owner asked for a plan, not built yet. Optional sign-in,
+  *22 December 2026: the owner asked for a plan. Phone only for now, and the
+  database is prepared: it marks what was never sent. Later: optional sign-in,
   every session saved on the phone first and sent when there is internet, merged
   by session id. Never send which apps are blocked.*
 - **iPhone.** A tap shows a notification that the user has to press. Blocking

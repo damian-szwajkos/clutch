@@ -66,6 +66,13 @@ to the iOS work below. Everything else in the brief still holds.
   src/domain/rules.ts). Then the native side goes on and blocks again.
 - Pause time gives no XP and moves the end of the session.
 
+## Statistics and accounts (22 December 2026)
+- The owner asked for statistics (Stats tab). They are worked out from the
+  sessions in src/domain/stats.ts and never stored.
+- Accounts come later. For now everything stays on the phone, so "Nothing
+  leaves the phone" still holds. src/domain/sync.ts lists the only fields a
+  server may get one day. Never add blocked apps to it.
+
 ## Art packs
 - npm run assets [-- folder]   copy sprites and regenerate
   src/content/sprites.generated.ts (default: docs/assets/ludo/sprites,

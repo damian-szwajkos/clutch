@@ -3,11 +3,11 @@ import * as Crypto from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
 import { kindOf } from '@/content/dragons';
 import { resetDragon } from '@/db/dev';
-import { connectEgg, getSetting, markSessionsSeen, saveFinishedSession, updateDragon, type Dragon } from '@/db/repo';
+import { connectEgg, getSetting, listDragons, markSessionsSeen, saveFinishedSession, updateDragon, type Dragon } from '@/db/repo';
 import { planStageJump, type TestSpeed } from '@/domain/devtools';
 import { newEggId } from '@/domain/egg';
 import type { Stage } from '@/domain/progress';
-import type { Sex } from '@/domain/rules';
+import { isHatched, type Sex } from '@/domain/rules';
 
 // ---------- speed ----------
 
@@ -49,6 +49,7 @@ export async function devAddMinutes(dragonId: string, minutes: number, quiet = f
       startedAt: endedAt - minutes * 60_000,
       endedAt,
       elapsedMs: minutes * 60_000,
+      pausedMs: 0,
       outcome: 'completed',
     },
     { random: Math.random(), forceSex: (await getSetting('force_sex')) as Sex | null },
@@ -87,4 +88,38 @@ export async function devAddSamples() {
     await devAddMinutes(d.id, s.minutes, true);
     if (s.name) await updateDragon(d.id, { name: s.name });
   }
+}
+
+/**
+ * Four weeks of sessions, shared out over all dragons, to fill the statistics.
+ * They give XP like real ones. A dragon that hatches on the way gets its kind's name.
+ */
+export async function devAddHistory(dragons: readonly Dragon[], now = Date.now()) {
+  if (!__DEV__ || !dragons.length) return;
+  const forceSex = (await getSetting('force_sex')) as Sex | null;
+  const ids: string[] = [];
+  let n = 0;
+  for (let back = 28; back >= 1; back--) {
+    const day = new Date(now);
+    day.setDate(day.getDate() - back);
+    const weekend = day.getDay() === 0 || day.getDay() === 6;
+    for (const hour of weekend ? [11] : [9, 10, 14, 20].slice(0, 2 + (back % 3))) {
+      n++;
+      if (n % 7 === 0) continue;
+      const plannedMinutes = [25, 50, 25, 15, 90][n % 5];
+      const outcome = n % 11 === 0 ? 'interrupted' : n % 6 === 0 ? 'ended_early' : 'completed';
+      const minutes = outcome === 'completed' ? plannedMinutes : Math.floor(plannedMinutes * 0.6);
+      const pausedMs = n % 4 === 0 ? (2 + (n % 6)) * 60_000 : 0;
+      const startedAt = day.setHours(hour, (n * 7) % 50, 0, 0);
+      const id = Crypto.randomUUID();
+      const elapsedMs = minutes * 60_000;
+      await saveFinishedSession(
+        { id, dragonId: dragons[n % dragons.length].id, plannedMinutes, startedAt, endedAt: startedAt + elapsedMs + pausedMs, elapsedMs, pausedMs, outcome },
+        { random: Math.random(), forceSex },
+      );
+      ids.push(id);
+    }
+  }
+  await markSessionsSeen(ids);
+  for (const d of await listDragons()) if (!d.name && isHatched(d.xp)) await updateDragon(d.id, { name: kindOf(d.kind).name });
 }

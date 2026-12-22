@@ -231,3 +231,17 @@ describe('ids', () => {
     expect(p.updateDragons[0].block_list_id).toBe('dragon-L1');
   });
 });
+
+describe('focus and pause time', () => {
+  it('keeps them, and works them out for files from before', () => {
+    const file = backup({ sessions: [session({ xp_awarded: 70 }), session({ id: 's2', focus_minutes: 25, paused_ms: 90_000 })] });
+    const parsed = parseBackup(serializeBackup(file), KINDS);
+    if (!parsed.ok) throw new Error(parsed.reason);
+    const plan = planRestore(emptyPhone(), parsed.backup, ctx());
+    expect(plan.insertSessions.map((x) => [x.focus_minutes, x.paused_ms])).toEqual([[7, 0], [25, 90_000]]);
+  });
+
+  it('refuses broken values', () => {
+    expect(parseBackup(serializeBackup(backup({ sessions: [session({ paused_ms: -1 })] })), KINDS).ok).toBe(false);
+  });
+});

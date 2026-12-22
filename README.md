@@ -15,6 +15,8 @@ Rules for working on the code are in `CLAUDE.md`; ideas that are not built yet a
 | Kinds, stages, sprite names, all texts | `src/content/` |
 | SQLite schema, migrations, repositories | `src/db/` |
 | Start, pause, early end, finish (one place) | `src/session/events.ts` |
+| Statistics, worked out from the sessions (pure, tested) | `src/domain/stats.ts` |
+| Prepared for accounts: the only fields that may leave the phone. Nothing is sent yet | `src/domain/sync.ts`, `src/account/` |
 | Screens (expo-router) | `app/` |
 | Pixel UI kit | `src/ui/` |
 | Native layer, same API on both platforms | `modules/clutch-native/` |
@@ -24,7 +26,7 @@ Rules for working on the code are in `CLAUDE.md`; ideas that are not built yet a
 
 ## First run
 
-Needs Node 22+, and a development build (Expo Go can't run this app).
+Needs Node 22.13+, and a development build (Expo Go can't run this app).
 
 ```bash
 npm install
@@ -117,7 +119,8 @@ Development builds only (`npx expo run:ios --device` makes one). Open it with
 - **Dragon:** jump to any stage with its real hatch or evolve screen, go back to
   an egg, add XP, choose boy or girl for the next hatch.
 - **Eggs:** fake taps, fake new eggs, write stickers.
-- **App:** permissions at a glance, Setup, sample dragons, delete all data.
+- **App:** permissions at a glance, Setup, sample dragons, four weeks of sample
+  sessions for the statistics, what a later sync would send, delete all data.
 
 Going back a stage deletes that dragon's sessions, so don't use the panel on
 dragons you want to keep.
@@ -138,6 +141,7 @@ iPhone, after building:
    Pause: the shield lifts and the timer stops. Scan again: both come back.
    Pause again, close Clutch and wait out the 10 minutes in total: the notification
    comes and the shield is back on time, without opening Clutch.
+   After the session, Stats shows the pause under Time paused.
 7. Lock the iPhone, close Clutch and wait for the end: the shield lifts on time
    and the finish notification arrives.
 8. Restart the iPhone mid-session: the session comes back as `interrupted` with

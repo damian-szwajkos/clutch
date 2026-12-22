@@ -12,6 +12,13 @@ const numberWords = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
 export const countWord = (n: number) => numberWords[n] ?? String(n);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** 45 min, 2 h, 3 h 20 min */
+export const fmtMinutes = (n: number) => {
+  const h = Math.floor(n / 60);
+  const m = n % 60;
+  return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
+};
+
 export const fmtXp = (n: number) => n.toLocaleString('en-US');
 
 const onOff = (on: boolean) => (on ? 'on' : 'off');
@@ -19,7 +26,7 @@ const onOff = (on: boolean) => (on ? 'on' : 'off');
 export const t = {
   appName: 'Clutch',
 
-  tabs: { nest: 'Nest', dragons: 'Dragons', growth: 'Growth' },
+  tabs: { nest: 'Nest', dragons: 'Dragons', growth: 'Growth', stats: 'Stats' },
 
   common: {
     save: 'Save',
@@ -176,6 +183,34 @@ export const t = {
     eggHint: 'Keep it warm with focus',
   },
 
+  stats: {
+    title: 'Your focus',
+    empty: 'Nothing to count yet',
+    emptyBody: 'Finish a session and it shows up here.',
+    all: 'All dragons',
+    week: 'Focus by day',
+    thisWeek: 'This week',
+    lastWeek: 'Last week',
+    days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+    weekBefore: (time: string) => `The week before: ${time}.`,
+    earlier: 'Earlier week',
+    later: 'Later week',
+    hours: 'Time of day',
+    bestHour: (from: number) => `Your best hour is ${from}:00 to ${from + 1}:00.`,
+    noHours: 'No full focus minute yet.',
+    hoursNote: 'Each bar is one hour, by when a session started.',
+    sessions: 'Sessions',
+    outcomes: { completed: 'Finished', ended_early: 'Stopped early', interrupted: 'Stopped by the phone' },
+    paused: 'Time paused',
+    records: 'Records',
+    total: 'All focus',
+    longest: 'Longest session',
+    bestDay: 'Best day',
+    dragons: 'Dragons',
+    dragonCount: (all: number, hatched: number) =>
+      `${all} ${plural(all, 'dragon', 'dragons')}, ${hatched === all ? 'all' : hatched === 0 ? 'none' : hatched} hatched.`,
+  },
+
   dragons: {
     title: 'Your dragons',
     rowMeta: (type: string, minutes: number) => `${type}, ${minutes} min`,
@@ -322,6 +357,10 @@ export const t = {
       `NFC ${onOff(nfc)}, blocking ${onOff(blocking)}, notifications ${onOff(notifications)}`,
     openSetup: 'Open Setup',
     samples: 'Add a sample dragon of each stage',
+    history: 'Add 4 weeks of sample sessions',
+    historyHint: 'Fills the statistics. The sessions are shared out over your dragons and give them XP.',
+    account: (dragons: number, sessions: number) =>
+      `Account: this phone only. Marked for a later sync: ${dragons} ${plural(dragons, 'dragon', 'dragons')}, ${sessions} ${plural(sessions, 'session', 'sessions')}. Nothing is sent.`,
     reset: 'Delete all data',
     resetTitle: 'Delete all data?',
     resetBody: 'Every dragon, session and setting on this phone goes. There is no undo.',

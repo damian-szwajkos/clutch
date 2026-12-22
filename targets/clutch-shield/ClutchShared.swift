@@ -58,6 +58,8 @@ enum ClutchShared {
     var endsAt: Double
     var endedAt: Double
     var elapsedMs: Double
+    /// Optional so a session saved before this field still decodes.
+    var pausedMs: Double?
     var outcome: String
   }
 
@@ -129,6 +131,11 @@ enum ClutchShared {
     return min(max(0, monotonicMs() - since), left)
   }
 
+  /// Pauses so far. After a reboot, a pause that was still going can't be measured and is left out.
+  static func pausedMs(_ a: Active) -> Double {
+    (a.pausedTotalMs ?? 0) + (elapsedMs(a) == nil ? 0 : currentPauseMs(a))
+  }
+
   /// Pause time this session has left.
   static func pauseLeftMs(_ a: Active) -> Double {
     max(0, (a.pauseLimitMs ?? 0) - (a.pausedTotalMs ?? 0) - currentPauseMs(a))
@@ -191,6 +198,7 @@ enum ClutchShared {
       endsAt: a.startedAt + a.plannedMs,
       endedAt: nowMs(),
       elapsedMs: min(max(0, elapsedMs), a.plannedMs),
+      pausedMs: pausedMs(a),
       outcome: outcome
     ))
     saveFinished(list)

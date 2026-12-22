@@ -114,6 +114,9 @@ class SessionStore(context: Context) {
     return (SystemClock.elapsedRealtime() - since).coerceIn(0L, (a.pauseLimitMs - a.pausedTotalMs).coerceAtLeast(0L))
   }
 
+  /** Pauses so far. After a reboot, a pause that was still going can't be measured and is left out. */
+  fun pausedMs(a: Active): Long = a.pausedTotalMs + if (elapsedMs(a) == null) 0L else currentPauseMs(a)
+
   /** Pause time this session has left. */
   fun pauseLeftMs(a: Active): Long = (a.pauseLimitMs - a.pausedTotalMs - currentPauseMs(a)).coerceAtLeast(0L)
 
@@ -210,6 +213,7 @@ class SessionStore(context: Context) {
         put("startedAt", a.startedAt); put("endsAt", a.startedAt + a.plannedMs)
         put("endedAt", System.currentTimeMillis())
         put("elapsedMs", elapsedMs.coerceIn(0L, a.plannedMs))
+        put("pausedMs", pausedMs(a))
         put("outcome", outcome)
       }
       val queue = finishedArray()

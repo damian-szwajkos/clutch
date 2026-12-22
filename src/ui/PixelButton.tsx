@@ -19,13 +19,15 @@ type Props = {
   /** Smaller text for secondary buttons. */
   small?: boolean;
   accessibilityHint?: string;
+  /** When the label is only a sign, such as an arrow. */
+  accessibilityLabel?: string;
 };
 
 /**
  * Orange with ink text and a 5 px darker strip along the bottom. When
  * pressed it moves down 3 px and the strip shrinks. At least 56 high.
  */
-export function PixelButton({ label, onPress, disabled, variant = 'primary', style, small, accessibilityHint }: Props) {
+export function PixelButton({ label, onPress, disabled, variant = 'primary', style, small, accessibilityHint, accessibilityLabel }: Props) {
   const p = PALETTE[variant];
   const b = pixel.border;
   return (
@@ -33,7 +35,7 @@ export function PixelButton({ label, onPress, disabled, variant = 'primary', sty
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!disabled }}
       style={[{ minHeight: small ? 44 : pixel.buttonMinHeight, opacity: disabled ? 0.5 : 1 }, style]}

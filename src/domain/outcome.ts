@@ -5,10 +5,16 @@ export const OUTCOMES = ['completed', 'ended_early', 'interrupted'] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
 /**
- * XP for a finished session.
+ * Focus minutes of a finished session, without pauses.
  * completed: all planned minutes. ended_early / interrupted: full minutes so far
  * (for interrupted, `elapsedMs` is the time at the last saved heartbeat).
  */
+export function focusMinutesFor(outcome: Outcome, elapsedMs: number, plannedMinutes: number): number {
+  if (outcome === 'completed') return plannedMinutes;
+  return Math.min(Math.max(0, Math.floor(elapsedMs / 60_000)), plannedMinutes);
+}
+
+/** XP for a finished session: the same for every focus minute. */
 export function xpForOutcome(outcome: Outcome, elapsedMs: number, plannedMinutes: number): number {
   if (outcome === 'completed') return plannedMinutes * XP_PER_MINUTE;
   return xpForSession(elapsedMs, plannedMinutes);
