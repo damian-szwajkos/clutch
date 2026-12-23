@@ -216,6 +216,9 @@ class ClutchNativeModule : Module() {
       sendEvent("onSessionFinished", mapOf("id" to a.id))
     }
 
+    // Only iPhone has a build with less in it, for a free Apple account.
+    Function("isFreeBuild") { false }
+
     Function("getActiveSession") {
       val a = store.reconcile() ?: return@Function null
       // The system killed the service but the session is still on: bring it back.

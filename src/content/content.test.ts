@@ -98,3 +98,34 @@ describe('Android setup stays in sync', () => {
     expect(read('app.json')).toContain('./modules/clutch-native/plugin/withBackupRules.js');
   });
 });
+
+describe('iPhone build for a free Apple account', () => {
+  const root = path.resolve(__dirname, '../..');
+  const { expo } = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const build = () => require('../../app.config.js')({ config: structuredClone(expo) });
+  const names = (plugins: (string | [string, unknown])[]) => plugins.map((p) => (Array.isArray(p) ? p[0] : p));
+
+  afterEach(() => {
+    delete process.env.CLUTCH_FREE;
+  });
+
+  it('is the full app from app.json unless asked', () => {
+    delete process.env.CLUTCH_FREE;
+    expect(build()).toEqual(expo);
+  });
+
+  it('leaves out everything a Personal Team can\'t sign, and tells the Swift side', () => {
+    process.env.CLUTCH_FREE = '1';
+    const free = build();
+    expect(free.ios.entitlements).toBeUndefined();
+    expect(free.ios.infoPlist.ClutchFreeBuild).toBe(true);
+    expect(free.ios.bundleIdentifier).not.toBe(expo.ios.bundleIdentifier);
+    expect(free.scheme).toBe(expo.scheme);
+    expect(names(free.plugins)).toEqual(
+      names(expo.plugins).filter((p) => p !== '@bacons/apple-targets' && p !== 'react-native-nfc-manager'),
+    );
+    const swift = fs.readFileSync(path.join(root, 'modules/clutch-native/ios/ClutchShared.swift'), 'utf8');
+    expect(swift).toContain('forInfoDictionaryKey: "ClutchFreeBuild"');
+  });
+});

@@ -263,6 +263,15 @@ export function ClutchProvider({ children }: PropsWithChildren) {
   }, [handlePayload]);
 
   const scan = useCallback(async () => {
+    if (ClutchNative.isFreeBuild()) {
+      // No NFC in this build: the button acts as a tap with the egg that would be used.
+      const state = tapRef.current;
+      const id = state.kind === 'running' ? state.dragonId : currentId;
+      const egg = dragonsRef.current.find((d) => d.id === id);
+      if (egg) dispatch({ type: 'tap', eggId: egg.eggId, at: Date.now() });
+      else router.navigate('/dev');
+      return;
+    }
     if (Platform.OS !== 'ios') {
       say(t.tap.hintBody);
       return;
@@ -270,7 +279,7 @@ export function ClutchProvider({ children }: PropsWithChildren) {
     const result = await scanEgg();
     if (result.kind === 'egg') await handlePayload(result.payload);
     else if (result.kind === 'not-an-egg') say(t.tap.unknownTag);
-  }, [handlePayload, say]);
+  }, [currentId, dispatch, handlePayload, say]);
 
   const begin = useCallback(
     (dragonId: string) => {

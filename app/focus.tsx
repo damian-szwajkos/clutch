@@ -109,7 +109,7 @@ export default function Focus() {
         ) : null}
         {blockingOff ? (
           <T variant="textBold" style={[styles.white, styles.center]}>
-            {t.focus.blockingOff}
+            {ClutchNative.isFreeBuild() ? t.freeBuild.focus : t.focus.blockingOff}
           </T>
         ) : null}
       </View>
@@ -120,7 +120,7 @@ export default function Focus() {
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + space.s }]}>
         {Platform.OS === 'ios' ? (
-          <Button variant="light" label={paused ? t.focus.continueButton : t.focus.scanToStop} onPress={scan} />
+          <Button variant="light" label={ClutchNative.isFreeBuild() ? t.freeBuild.tap : paused ? t.focus.continueButton : t.focus.scanToStop} onPress={scan} />
         ) : paused ? null : (
           <T variant="textBold" style={[styles.white, styles.center]}>
             {t.focus.needToStop}

@@ -81,7 +81,7 @@ export default function Start() {
         </View>
 
         <View style={styles.rows}>
-          <Row label={t.start.blockList} value={listCount === null ? '' : t.start.blockListValue(listName, listCount)} />
+          <Row label={t.start.blockList} value={ClutchNative.isFreeBuild() ? t.freeBuild.nothing : listCount === null ? '' : t.start.blockListValue(listName, listCount)} />
           <View style={styles.line} />
           <Row label={t.start.stillGetsThrough} value={t.start.stillGetsThroughValue} />
           <View style={styles.line} />

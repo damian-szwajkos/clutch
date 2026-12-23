@@ -83,7 +83,7 @@ export default function Nest() {
 
       <Sheet>
         <PermissionHint perms={perms} />
-        {!current ? <T>{t.nest.noDragonsBody}</T> : isEgg ? <EggPanel dragon={current} /> : <DragonPanel dragon={current} />}
+        {!current ? <T>{ClutchNative.isFreeBuild() ? t.freeBuild.noDragons : t.nest.noDragonsBody}</T> : isEgg ? <EggPanel dragon={current} /> : <DragonPanel dragon={current} />}
         {current && !firstSession ? (
           <View style={styles.tiles}>
             <Fact background={kindOf(current.kind).tile} label={isEgg ? t.nest.toHatch : t.nest.toNextLevel} minutes={isEgg ? minutesToNextStage(current.xp)! : minutesToNextLevel(current.xp)} />
@@ -94,7 +94,7 @@ export default function Nest() {
         {firstSession ? (
           <Button label={t.nest.startFirst} onPress={() => begin(current.id)} />
         ) : (
-          <Button label={t.tap.scanButton} onPress={scan} accessibilityHint={t.tap.hintBody} />
+          <Button label={!ClutchNative.isFreeBuild() ? t.tap.scanButton : current ? t.freeBuild.tap : t.freeBuild.openPanel} onPress={scan} accessibilityHint={ClutchNative.isFreeBuild() ? undefined : t.tap.hintBody} />
         )}
       </Sheet>
     </ScrollView>
@@ -144,7 +144,7 @@ function EggPanel({ dragon }: { dragon: Dragon }) {
         <T variant="textBold">{bold}</T>
         {story.slice(bold.length)}
       </T>
-      {dragon.xp === 0 ? <T variant="small">{t.nest.firstTapNote}</T> : null}
+      {dragon.xp === 0 ? <T variant="small">{ClutchNative.isFreeBuild() ? t.freeBuild.firstTapNote : t.nest.firstTapNote}</T> : null}
     </>
   );
 }
@@ -168,6 +168,7 @@ function PermissionHint({ perms }: { perms: NativePermissions | null }) {
   if (!perms) return null;
   let text: string | null = null;
   let which: 'nfc' | 'tagLaunch' | null = null;
+  if (ClutchNative.isFreeBuild()) return null;
   if (!perms.nfcAvailable) text = t.tap.nfcMissing;
   else if (!perms.nfcOn) ((text = t.tap.nfcOff), (which = 'nfc'));
   else if (!perms.tagLaunch) ((text = t.tap.tagLaunchOff), (which = 'tagLaunch'));
