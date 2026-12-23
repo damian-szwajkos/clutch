@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto';
 import { useSyncExternalStore } from 'react';
 import { defaultNameFor } from '@/content/dragons';
 import { resetDragon } from '@/db/dev';
-import { connectEgg, getSetting, listDragons, markSessionsSeen, saveFinishedSession, updateDragon, type Dragon } from '@/db/repo';
+import { connectEgg, getSetting, listDragons, markSessionsSeen, saveFinishedSession, setSetting, updateDragon, type Dragon } from '@/db/repo';
 import { planStageJump, type TestSpeed } from '@/domain/devtools';
 import { newEggId } from '@/domain/egg';
 import type { Stage } from '@/domain/progress';
@@ -70,6 +70,13 @@ export async function devJumpToStage(dragon: Dragon, stage: Stage) {
   // Skipping the hatch screen also skips naming.
   if (!young && !dragon.name) await updateDragon(dragon.id, { name: defaultNameFor(dragon, await listDragons()) });
   await devAddMinutes(dragon.id, jump.shownMinutes);
+}
+
+/** A new egg of this kind, as if its sticker was tapped. It goes to the nest. */
+export async function devAddEgg(kind: string): Promise<Dragon> {
+  const d = await connectEgg(newEggId(Crypto.getRandomBytes(8)), kind);
+  await setSetting('current_dragon_id', d.id);
+  return d;
 }
 
 const SAMPLES: readonly { kind: string; name: string | null; minutes: number }[] = [

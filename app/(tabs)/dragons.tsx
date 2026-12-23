@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import ClutchNative from 'clutch-native';
 import { kindOf, labelOf, lookSprite } from '@/content/dragons';
 import { t } from '@/content/texts';
 import type { Dragon } from '@/db/repo';
@@ -16,6 +17,11 @@ import { Tile } from '@/ui/Tile';
 
 export default function Dragons() {
   const { dragons, current, scan, say, setCurrent } = useClutch();
+  const connect = () => {
+    if (ClutchNative.isFreeBuild()) router.push('/dev');
+    else if (Platform.OS === 'ios') void scan();
+    else say(t.dragons.connectHint);
+  };
   // The one in the nest comes first, on a big tile.
   const others = dragons.filter((d) => d.id !== current?.id);
 
@@ -42,7 +48,7 @@ export default function Dragons() {
         </T>
       ) : null}
 
-      <Button label={t.dragons.connect} onPress={() => (Platform.OS === 'ios' ? scan() : say(t.dragons.connectHint))} />
+      <Button label={t.dragons.connect} onPress={connect} />
       <T variant="small" style={styles.note}>
         {t.dragons.another} {t.dragons.anotherBody}
       </T>

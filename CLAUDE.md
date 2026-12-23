@@ -60,6 +60,14 @@ to the iOS work below. Everything else in the brief still holds.
 - npx expo run:ios --device needs a Mac with Xcode and
   ios.appleTeamId set in app.json.
 
+## Free Apple account (23 December 2026)
+- The owner tests with a free account now and gets the paid one later. `npm run ios:free`
+  makes "Clutch Test"; app.config.js takes Family Controls, NFC, the extensions and the app
+  group out of app.json. app.json is always the full app.
+- Swift asks ClutchShared.isFreeBuild, JS asks ClutchNative.isFreeBuild(). Every new use of
+  Screen Time or NFC needs that check, and a way to try the feature from the test panel.
+- Before adding an iOS capability, check that a Personal Team can sign it, or leave it out there.
+
 ## Pause (added on request after the brief, 22 December 2026)
 - Pausing, continuing and ending early need the egg that runs the session.
 - 10 minutes of pause per session in total (PAUSE_LIMIT_MS in
