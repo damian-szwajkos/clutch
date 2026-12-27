@@ -42,6 +42,57 @@ npm test
 npx tsc --noEmit
 ```
 
+### iPhone, full app (paid Apple developer account)
+
+Written for Xcode 27.3, which needs macOS 26.6 or later and an iPhone with iOS 17 or later.
+Development builds need no request to Apple.
+
+Once:
+
+1. Xcode → Settings → Accounts: your Apple Account shows the paid team (without
+   "Personal Team"). Copy its Team ID from developer.apple.com/account → Membership details,
+   and accept any open agreement there.
+2. Write the Team ID to `.env.local`, which git ignores:
+
+```bash
+echo "APPLE_TEAM_ID=ABCDE12345" > .env.local
+```
+
+3. Connect the iPhone by cable, trust the Mac, and turn on Settings → Privacy & Security →
+   Developer Mode on the iPhone.
+4. Install the packages and make the Xcode project. Do this again after a change to `app.json`,
+   `targets/` or the packages, and after a free build:
+
+```bash
+npm install
+```
+
+```bash
+npm run ios:setup
+```
+
+Build:
+
+1. Start the bundler and leave it running: `npm start`
+2. In a second terminal: `open ios/Clutch.xcworkspace`
+3. In the **Signing & Capabilities** tab, the targets **Clutch**, **ClutchMonitor** and **ClutchShield**
+   show your team and no red error. Xcode registers the ids `app.clutch.focus`,
+   `app.clutch.focus.device-activity-monitor` and `app.clutch.focus.shield-config`, the App Group
+   `group.app.clutch.focus`, NFC and Family Controls (Development) by itself.
+4. Choose the scheme **Clutch** and your iPhone at the top, and press **Run**.
+
+Make the first build in Xcode, not with `npx expo run:ios --device`: with a team set, that command
+does not let Xcode create missing signing profiles. On Xcode 27.2 it was also reported to stop with
+"identified as 'com.apple.dt.Xcode'" (expo/expo issue 52721). Once Xcode has built the app,
+`npm run ios` is worth a try. If only JavaScript changed, `npm start` is enough.
+
+On iPhone, eggs are read with **Scan the egg**. For tap-and-go, open a dragon in the
+Dragons tab, copy its Shortcuts link, and make a Shortcuts automation: *NFC → scan the egg →
+Open URLs → paste the link*, with *Ask Before Running* off.
+
+In a development build, open the gear on the nest → **Test panel** to write an Ember or Moss egg to
+an NTAG213/215 sticker (this works on iPhone and Android).
+
 ### iPhone with a free Apple account (test build)
 
 A free account (Personal Team) can't sign Family Controls or NFC, so this build leaves
@@ -65,7 +116,8 @@ npm install
 npm run ios:free:setup
 ```
 
-Build and install, and again whenever the app stops opening (a free signature lasts 7 days):
+Build and install. A free signature lasts 7 days: when the app stops opening, run
+`npm run ios:free:setup` and this again:
 
 ```bash
 npm run ios:free
@@ -79,30 +131,11 @@ If Xcode says the bundle id is not available, pick your own and use it in both c
 `CLUTCH_FREE_BUNDLE_ID=com.yourname.clutchtest npm run ios:free:setup`.
 
 In this build **Tap the egg (test)** replaces scanning. A real NFC sticker can still start
-a session through the Shortcuts automation described below, because there iOS reads the sticker.
+a session through the Shortcuts automation described above, because there iOS reads the sticker.
 
-Later, with the paid account: `npm run ios:setup` once, then the steps below. Dragons don't
-move to the full app by themselves: save a backup in one and restore it in the other.
-
-### iPhone, full app (paid Apple developer account, Mac with Xcode 16+, iPhone 7 or newer)
-
-1. Put your Apple Team ID in `app.json` → `expo.ios.appleTeamId`.
-2. In the Apple Developer portal, the bundle ids `app.clutch.focus`,
-   `app.clutch.focus.device-activity-monitor` and `app.clutch.focus.shield-config` need
-   the App Group `group.app.clutch.focus`, Family Controls (Development), and the app
-   also NFC Tag Reading. Xcode's automatic signing usually sets this up.
-3. Build (run `npm run ios:setup` first if the last build was the free one):
-
-```bash
-npx expo run:ios --device
-```
-
-On iPhone, eggs are read with **Scan the egg**. For tap-and-go, open a dragon in the
-Dragons tab, copy its Shortcuts link, and make a Shortcuts automation: *NFC → scan the egg →
-Open URLs → paste the link*, with *Ask Before Running* off.
-
-In a development build, open the gear on the nest → **Test panel** to write an Ember or Moss egg to
-an NTAG213/215 sticker (this works on iPhone and Android).
+Dragons don't
+move to the full app by themselves: save a backup in one and restore it in the other. Then delete
+Clutch Test, because both apps answer to `clutch://` links.
 
 ### Android (real phone with NFC, USB debugging on, Android SDK installed)
 

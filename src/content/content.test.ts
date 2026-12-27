@@ -108,11 +108,20 @@ describe('iPhone build for a free Apple account', () => {
 
   afterEach(() => {
     delete process.env.CLUTCH_FREE;
+    delete process.env.APPLE_TEAM_ID;
   });
 
   it('is the full app from app.json unless asked', () => {
     delete process.env.CLUTCH_FREE;
+    delete process.env.APPLE_TEAM_ID;
     expect(build()).toEqual(expo);
+  });
+
+  it('signs the full app with the paid team, never the free one', () => {
+    process.env.APPLE_TEAM_ID = 'ABCDE12345';
+    expect(build().ios).toEqual({ ...expo.ios, appleTeamId: 'ABCDE12345' });
+    process.env.CLUTCH_FREE = '1';
+    expect(build().ios.appleTeamId).toBeUndefined();
   });
 
   it('leaves out everything a Personal Team can\'t sign, and tells the Swift side', () => {

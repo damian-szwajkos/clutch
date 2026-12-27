@@ -10,7 +10,7 @@ expo-sqlite. Native Android code is Kotlin, in modules/clutch-native.
 Expo Go cannot run this app. Always use a development build.
 
 ## Commands
-- npx expo run:ios --device       build and install on the iPhone (Mac)
+- npm run ios:setup               make the Xcode project, then Run in Xcode
 - npx expo run:android --device   build and install on the phone
 - npx expo start --dev-client     start the bundler
 - npm test                        unit tests
@@ -57,11 +57,12 @@ to the iOS work below. Everything else in the brief still holds.
   Family Controls (Distribution) entitlement for the app and for
   both extensions. Ask early.
 - Do not edit ios/ by hand. It is generated, like android/.
-- npx expo run:ios --device needs a Mac with Xcode and
-  ios.appleTeamId set in app.json.
+- The owner has the paid account since 27 December 2026 and Xcode 27.3. Full build: APPLE_TEAM_ID in
+  .env.local, `npm run ios:setup`, then Run in Xcode (ios/Clutch.xcworkspace). The first build must
+  not use `expo run:ios`: with a team set it creates no signing profiles. See README.
 
 ## Free Apple account (23 December 2026)
-- The owner tests with a free account now and gets the paid one later. `npm run ios:free`
+- From before the paid account, kept as an option. `npm run ios:free`
   makes "Clutch Test"; app.config.js takes Family Controls, NFC, the extensions and the app
   group out of app.json. app.json is always the full app.
 - Swift asks ClutchShared.isFreeBuild, JS asks ClutchNative.isFreeBuild(). Every new use of
