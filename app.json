@@ -56,7 +56,7 @@
             "targetSdkVersion": 36
           },
           "ios": {
-            "deploymentTarget": "16.4"
+            "deploymentTarget": "17.0"
           }
         }
       ],

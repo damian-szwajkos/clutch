@@ -61,6 +61,18 @@ describe('native files stay in sync', () => {
     expect(groups).toContain(match?.[1]);
   });
 
+  // Expo's own module is built for iOS 17.0, so a lower app target doesn't compile.
+  it('the app, the native module and both extensions use the same iOS version', () => {
+    const plugins: (string | [string, { ios?: { deploymentTarget?: string } }])[] = JSON.parse(read('app.json')).expo.plugins;
+    const build = plugins.find((p) => Array.isArray(p) && p[0] === 'expo-build-properties')!;
+    const version = (build[1] as { ios: { deploymentTarget: string } }).ios.deploymentTarget;
+    expect(Number(version)).toBeGreaterThanOrEqual(17);
+    expect(read('modules/clutch-native/ios/ClutchNative.podspec')).toContain(`:ios => '${version}'`);
+    for (const target of ['clutch-monitor', 'clutch-shield']) {
+      expect(read(`targets/${target}/expo-target.config.js`)).toContain(`deploymentTarget: '${version}'`);
+    }
+  });
+
   it('the tag MIME type matches the Android manifest and NFC entry activity', () => {
     const manifest = read('modules/clutch-native/android/src/main/AndroidManifest.xml');
     const kotlin = read('modules/clutch-native/android/src/main/java/app/clutch/focus/clutchnative/NfcEntryActivity.kt');

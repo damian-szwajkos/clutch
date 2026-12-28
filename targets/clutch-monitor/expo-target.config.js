@@ -3,7 +3,7 @@
 module.exports = (config) => ({
   type: 'device-activity-monitor',
   name: 'ClutchMonitor',
-  deploymentTarget: '16.4',
+  deploymentTarget: '17.0',
   frameworks: ['FamilyControls', 'DeviceActivity', 'ManagedSettings'],
   entitlements: {
     'com.apple.developer.family-controls': true,
