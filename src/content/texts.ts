@@ -89,6 +89,9 @@ export const t = {
     toNextLevel: 'To the next level',
     toHatch: 'Until it hatches',
     thisWeek: 'This week',
+    pickTitle: 'Who goes in the nest?',
+    position: (n: number, count: number) => `${n} of ${count}`,
+    switchHint: 'Swipe up or down for another dragon.',
   },
 
   start: {
@@ -223,8 +226,8 @@ export const t = {
     level: (n: number) => `Level ${n}`,
     unnamedEgg: (kind: string) => `${kind} egg`,
     help: ios
-      ? 'Scan an egg to wake its dragon. Tap a dragon here to rename it or set its usual session.'
-      : 'Tap an egg to wake its dragon. Tap a dragon here to rename it or set its usual session.',
+      ? 'Scan an egg to wake its dragon. Tap a dragon to rename it or set its usual session. There, tap its picture to show it in the nest.'
+      : 'Tap an egg to wake its dragon. Tap a dragon to rename it or set its usual session. There, tap its picture to show it in the nest.',
     another: 'Got another egg?',
     anotherBody: 'Connect it and start warming it.',
     connect: 'Connect an egg',

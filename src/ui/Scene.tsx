@@ -1,19 +1,17 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SCENE, sprite, spriteNames, type SpriteRef } from '@/content/artPack';
-import type { Stage } from '@/domain/progress';
+import { SCENE, sprite, spriteNames } from '@/content/artPack';
 import { colors, radius } from '@/theme';
+import { NestPager, type NestPagerProps } from './NestPager';
 import { snapArtScale, Sprite } from './Sprite';
 
-type Props = {
-  subject: SpriteRef | null;
-  stage: Stage;
+type Props = Pick<NestPagerProps, 'dragons' | 'index' | 'onIndexChange' | 'onHold'> & {
   /** Content over the sky, e.g. the name. */
   overlay?: ReactNode;
+  /** Content on the grass, just above the panel. */
+  footer?: ReactNode;
   /** Height the panel and the tab bar need under the picture. */
   panel: number;
-  bob?: boolean;
-  accessibilityLabel?: string;
 };
 
 /** On a tall phone the picture is a little wider than the screen, so the dragon is bigger. */
@@ -24,31 +22,53 @@ const GROUND = 0.89;
 /** At most this much sky goes on a low phone, so the horns stay in the picture. */
 const MAX_CROP = 0.16;
 
-/** The nest, then the egg or dragon, then the nest's front rim. Put a Sheet right after it. */
-export function NestScene({ subject, stage, overlay, panel, bob = true, accessibilityLabel }: Props) {
+/** The nest, then the eggs and dragons to swipe through, then the nest's front rim. Put a Sheet right after it. */
+export function NestScene({ dragons, index, onIndexChange, onHold, overlay, footer, panel }: Props) {
   const { width, height } = useWindowDimensions();
   const s = snapArtScale((width * (height >= TALL ? ZOOM : 1)) / SCENE.width, 'nearest');
   const w = SCENE.width * s;
   const h = SCENE.height * s;
   const middle = SCENE.centerX * s;
   const crop = Math.max(0, Math.min(h * MAX_CROP, h * GROUND - (height - panel)));
+  const left = Math.min(0, Math.max(width - w, width / 2 - middle));
+  const picture = { position: 'absolute', top: -crop, left, width: w, height: h } as const;
   return (
     <View style={[styles.wrap, { height: h * GROUND - crop + radius.sheet }]}>
-      <View style={{ position: 'absolute', top: -crop, left: Math.min(0, Math.max(width - w, width / 2 - middle)), width: w, height: h }}>
+      <View style={picture}>
         <Sprite sprite={sprite(spriteNames.sceneNest)} scale={s} style={StyleSheet.absoluteFill} />
-        {subject ? (
-          <View style={[styles.subject, { top: 0, height: SCENE.restY * s, left: middle - w / 2, width: w }]} pointerEvents="none">
-            <Sprite sprite={subject} scale={s * SCENE.subjectScale[stage]} bob={bob} accessibilityLabel={accessibilityLabel} />
-          </View>
-        ) : null}
+      </View>
+      {dragons.length ? (
+        <NestPager
+          dragons={dragons}
+          index={index}
+          onIndexChange={onIndexChange}
+          onHold={onHold}
+          width={width}
+          scale={s}
+          center={left + middle}
+          restY={SCENE.restY * s}
+          style={{ position: 'absolute', top: -crop, left: 0, width, height: h }}
+        />
+      ) : null}
+      {/* The rim is drawn over the dragons, but lets the finger through to them. */}
+      <View style={picture} pointerEvents="none">
         <Sprite sprite={sprite(spriteNames.sceneNestFront)} scale={s} style={StyleSheet.absoluteFill} />
       </View>
-      {overlay ? <View style={StyleSheet.absoluteFill}>{overlay}</View> : null}
+      {overlay ? (
+        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+          {overlay}
+        </View>
+      ) : null}
+      {footer ? (
+        <View style={styles.footer} pointerEvents="box-none">
+          {footer}
+        </View>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { width: '100%', backgroundColor: colors.sky, overflow: 'hidden' },
-  subject: { position: 'absolute', alignItems: 'center', justifyContent: 'flex-end' },
+  footer: { position: 'absolute', left: 0, right: 0, bottom: radius.sheet + 6, alignItems: 'center' },
 });

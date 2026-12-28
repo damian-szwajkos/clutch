@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ClutchNative, { type NativePermissions } from 'clutch-native';
-import { kindOf, labelOf, lookSprite, STAGE_NAMES, stageOf } from '@/content/dragons';
+import { kindOf, STAGE_NAMES, stageOf } from '@/content/dragons';
 import { fmtMinutes, t } from '@/content/texts';
 import { statSessions, type Dragon } from '@/db/repo';
 import { cracksForXp, levelForXp } from '@/domain/progress';
@@ -22,7 +22,9 @@ import { localDay, weekMinutes, weekStart } from '@/domain/stats';
 import { useClutch } from '@/state/ClutchProvider';
 import { colors, space } from '@/theme';
 import { Button } from '@/ui/Button';
+import { DragonPicker } from '@/ui/DragonPicker';
 import { IconButton } from '@/ui/IconButton';
+import { PageDots } from '@/ui/PageDots';
 import { ProgressBar, Steps } from '@/ui/Progress';
 import { NestScene } from '@/ui/Scene';
 import { Sheet } from '@/ui/Sheet';
@@ -40,10 +42,11 @@ async function minutesThisWeek(now = Date.now()) {
 }
 
 export default function Nest() {
-  const { dragons, current, scan, begin } = useClutch();
+  const { dragons, current, scan, begin, setCurrent } = useClutch();
   const insets = useSafeAreaInsets();
   const [perms, setPerms] = useState<NativePermissions | null>(null);
 
+  const [picking, setPicking] = useState(false);
   const [weekly, setWeekly] = useState<number | null>(null);
 
   // `dragons` is loaded again after every session, so the week follows it.
@@ -63,17 +66,22 @@ export default function Nest() {
   const isEgg = !current || stageOf(current) === 'egg';
   // A brand-new egg shows "Start the first session" instead of the scan button.
   const firstSession = !!current && isEgg && current.xp === 0;
+  const index = Math.max(0, dragons.findIndex((d) => d.id === current?.id));
+  // With an egg among them the picture keeps the egg's height, so it doesn't jump during a swipe.
+  const anyEgg = isEgg || dragons.some((d) => stageOf(d) === 'egg');
 
   return (
     <ScrollView style={styles.fill} contentContainerStyle={{ paddingBottom: space.m }} bounces={false}>
       <NestScene
-        subject={current ? lookSprite(current) : null}
-        stage={current ? stageOf(current) : 'egg'}
-        panel={isEgg ? EGG_PANEL : DRAGON_PANEL}
-        accessibilityLabel={current ? labelOf(current) : undefined}
+        dragons={dragons}
+        index={index}
+        onIndexChange={(i) => void setCurrent(dragons[i].id)}
+        onHold={() => setPicking(true)}
+        panel={anyEgg ? EGG_PANEL : DRAGON_PANEL}
+        footer={dragons.length > 1 ? <PageDots count={dragons.length} index={index} onPress={() => setPicking(true)} /> : null}
         overlay={
-          <View style={[styles.header, { paddingTop: insets.top + space.s }]}>
-            <View style={styles.headerText}>
+          <View style={[styles.header, { paddingTop: insets.top + space.s }]} pointerEvents="box-none">
+            <View style={styles.headerText} pointerEvents="none">
               {current ? <Title dragon={current} /> : <T variant="title">{t.nest.noDragons}</T>}
             </View>
             <IconButton icon="settings" label={t.settings.title} onPress={() => router.push('/settings')} />
@@ -97,6 +105,16 @@ export default function Nest() {
           <Button label={!ClutchNative.isFreeBuild() ? t.tap.scanButton : current ? t.freeBuild.tap : t.freeBuild.openPanel} onPress={scan} accessibilityHint={ClutchNative.isFreeBuild() ? undefined : t.tap.hintBody} />
         )}
       </Sheet>
+      <DragonPicker
+        visible={picking}
+        dragons={dragons}
+        currentId={current?.id ?? null}
+        onPick={(id) => {
+          setPicking(false);
+          void setCurrent(id);
+        }}
+        onClose={() => setPicking(false)}
+      />
     </ScrollView>
   );
 }
