@@ -10,6 +10,7 @@ import {
   type BackupSession,
   type RestorePlan,
 } from '@/domain/backup';
+import { parseFocusTypes } from '@/domain/focusTypes';
 import { getDb } from './client';
 
 type Txn = Parameters<Parameters<Awaited<ReturnType<typeof getDb>>['withExclusiveTransactionAsync']>[0]>[0];
@@ -47,6 +48,7 @@ export async function exportBackup(platform: BackupPlatform, now = Date.now()): 
       })),
       currentDragonId: await settingIn(txn, 'current_dragon_id'),
       shortcutKey: await settingIn(txn, 'shortcut_key'),
+      focusTypes: parseFocusTypes(await settingIn(txn, 'focus_types')),
     };
   });
   return backup!;
@@ -80,6 +82,7 @@ export async function restoreBackup(
         blockListIds: new Set(listIds.map((l) => l.id)),
         currentDragonId: await settingIn(txn, 'current_dragon_id'),
         shortcutKey: await settingIn(txn, 'shortcut_key'),
+        focusTypes: parseFocusTypes(await settingIn(txn, 'focus_types')),
       },
       backup,
       { now, newId: () => Crypto.randomUUID(), random: Math.random() },
@@ -153,6 +156,12 @@ export async function restoreBackup(
     }
     if (plan.setShortcutKey) {
       await txn.runAsync("INSERT OR REPLACE INTO app_setting (key, value) VALUES ('shortcut_key', ?)", plan.setShortcutKey);
+    }
+    if (plan.setFocusTypes) {
+      await txn.runAsync(
+        "INSERT OR REPLACE INTO app_setting (key, value) VALUES ('focus_types', ?)",
+        JSON.stringify(plan.setFocusTypes),
+      );
     }
     summary = plan.summary;
   });

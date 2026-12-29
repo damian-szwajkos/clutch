@@ -18,6 +18,7 @@ import { t } from '@/content/texts';
 import * as repo from '@/db/repo';
 import type { Dragon } from '@/db/repo';
 import { parseEggPayload } from '@/domain/egg';
+import { ownFocusTypes, parseFocusTypes } from '@/domain/focusTypes';
 import { initialTapState, reduceTap, type TapEffect, type TapEvent, type TapState } from '@/domain/session';
 import { scanEgg } from '@/nfc/eggTag';
 import { collectFinished, endEarly, pause, resume, startFocus } from '@/session/events';
@@ -28,6 +29,8 @@ type Ctx = {
   ready: boolean;
   dragons: Dragon[];
   current: Dragon | null;
+  /** What dragons can train for besides the built-in types: the user's own words. */
+  focusTypes: string[];
   setupDone: boolean;
   tap: TapState;
   notice: Notice | null;
@@ -62,6 +65,7 @@ export function useClutch(): Ctx {
 export function ClutchProvider({ children }: PropsWithChildren) {
   const [ready, setReady] = useState(false);
   const [dragons, setDragons] = useState<Dragon[]>([]);
+  const [focusTypes, setFocusTypes] = useState<string[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [setupDone, setSetupDone] = useState(false);
   const [shortcutKey, setShortcutKey] = useState<string | null>(null);
@@ -81,15 +85,17 @@ export function ClutchProvider({ children }: PropsWithChildren) {
   const clearNotice = useCallback(() => setNotice(null), []);
 
   const refresh = useCallback(async () => {
-    const [list, cur, setup, key] = await Promise.all([
+    const [list, cur, setup, key, types] = await Promise.all([
       repo.listDragons(),
       repo.getSetting('current_dragon_id'),
       repo.getSetting('setup_done'),
       repo.getSetting('shortcut_key'),
+      repo.getSetting('focus_types'),
     ]);
     dragonsRef.current = list;
     setupRef.current = setup === '1';
     setDragons(list);
+    setFocusTypes(ownFocusTypes(parseFocusTypes(types), list.map((d) => d.sessionType)));
     setSetupDone(setup === '1');
     setCurrentId(cur && list.some((d) => d.id === cur) ? cur : (list.at(-1)?.id ?? null));
     if (!key && Platform.OS === 'ios') {
@@ -368,6 +374,7 @@ export function ClutchProvider({ children }: PropsWithChildren) {
     ready,
     dragons,
     current,
+    focusTypes,
     setupDone,
     tap,
     notice,

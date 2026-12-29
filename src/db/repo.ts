@@ -1,7 +1,8 @@
 import * as Crypto from 'expo-crypto';
 
 import { applyXp, focusMinutesFor, xpForOutcome, type Outcome } from '@/domain/outcome';
-import { DEFAULT_MINUTES, type SessionType, type Sex } from '@/domain/rules';
+import { ownFocusTypes, parseFocusTypes, sameFocusType } from '@/domain/focusTypes';
+import { DEFAULT_MINUTES, type Sex } from '@/domain/rules';
 import type { StatSession } from '@/domain/stats';
 import { isUnsent, toCloudDragon, toCloudSession, type CloudChanges } from '@/domain/sync';
 import { getDb } from './client';
@@ -15,7 +16,8 @@ export type Dragon = {
   name: string | null;
   xp: number;
   defaultMinutes: number;
-  sessionType: SessionType | null;
+  /** A built-in type, or the words of one the user made. Null means anything. */
+  sessionType: string | null;
   blockListId: string | null;
   createdAt: number;
   hatchedAt: number | null;
@@ -29,7 +31,7 @@ type DragonRow = {
   name: string | null;
   xp: number;
   default_minutes: number;
-  session_type: SessionType | null;
+  session_type: string | null;
   block_list_id: string | null;
   created_at: number;
   hatched_at: number | null;
@@ -122,6 +124,36 @@ export async function updateDragon(id: string, patch: DragonPatch) {
   if (patch.blockListId !== undefined) (cols.push('block_list_id = ?'), vals.push(patch.blockListId));
   if (!cols.length) return;
   await db.runAsync(`UPDATE dragon SET ${cols.join(', ')} WHERE id = ?`, ...vals, id);
+}
+
+// ---------- focus types the user made ----------
+
+const FOCUS_TYPES_KEY: SettingKey = 'focus_types';
+
+/** Change the saved list. Reading and writing are one transaction. */
+export async function addFocusType(type: string) {
+  const db = await getDb();
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    const row = await txn.getFirstAsync<{ value: string }>('SELECT value FROM app_setting WHERE key = ?', FOCUS_TYPES_KEY);
+    const list = ownFocusTypes([...parseFocusTypes(row?.value ?? null), type]);
+    await txn.runAsync('INSERT OR REPLACE INTO app_setting (key, value) VALUES (?, ?)', FOCUS_TYPES_KEY, JSON.stringify(list));
+  });
+}
+
+/** Take a type off the list. Dragons that had it go back to anything. */
+export async function removeFocusType(type: string) {
+  const db = await getDb();
+  await db.withExclusiveTransactionAsync(async (txn) => {
+    const row = await txn.getFirstAsync<{ value: string }>('SELECT value FROM app_setting WHERE key = ?', FOCUS_TYPES_KEY);
+    const list = parseFocusTypes(row?.value ?? null).filter((x) => !sameFocusType(x, type));
+    await txn.runAsync('INSERT OR REPLACE INTO app_setting (key, value) VALUES (?, ?)', FOCUS_TYPES_KEY, JSON.stringify(list));
+    const dragons = await txn.getAllAsync<{ id: string; session_type: string }>(
+      'SELECT id, session_type FROM dragon WHERE session_type IS NOT NULL',
+    );
+    for (const d of dragons) {
+      if (sameFocusType(d.session_type, type)) await txn.runAsync('UPDATE dragon SET session_type = NULL WHERE id = ?', d.id);
+    }
+  });
 }
 
 // ---------- sessions ----------
@@ -268,7 +300,7 @@ export const effectiveBlockListId = (d: Pick<Dragon, 'blockListId'>) => d.blockL
 // ---------- settings ----------
 
 export type SettingKey =
-  | 'theme' | 'setup_done' | 'current_dragon_id' | 'force_sex' | 'shortcut_key' | 'last_backup_at';
+  | 'theme' | 'setup_done' | 'current_dragon_id' | 'force_sex' | 'shortcut_key' | 'last_backup_at' | 'focus_types';
 
 export async function getSetting(key: SettingKey): Promise<string | null> {
   const db = await getDb();

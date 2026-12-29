@@ -12,6 +12,7 @@
  *   never copied over, and level and stage still come from XP.
  * - Restored sessions count as seen: no celebrations for old news.
  */
+import { ownFocusTypes } from './focusTypes';
 import { XP_PER_MINUTE } from './progress';
 import { pickSex, isHatched, type Sex } from './rules';
 import { OUTCOMES, type Outcome } from './outcome';
@@ -64,6 +65,8 @@ export type Backup = {
   blockLists: BackupBlockList[];
   currentDragonId: string | null;
   shortcutKey: string | null;
+  /** Types the user made. Missing in files from before that. */
+  focusTypes?: string[];
 };
 
 export function backupFileName(exportedAt: number): string {
@@ -153,7 +156,8 @@ export function parseBackup(text: string, knownKinds: readonly string[]): ParseR
     !sessions.every(validSession) ||
     !blockLists.every(validList) ||
     !strOrNull(raw.currentDragonId) ||
-    !strOrNull(raw.shortcutKey)
+    !strOrNull(raw.shortcutKey) ||
+    !(raw.focusTypes === undefined || (Array.isArray(raw.focusTypes) && raw.focusTypes.every(isStr)))
   ) {
     return { ok: false, reason: 'invalid' };
   }
@@ -183,6 +187,7 @@ export function parseBackup(text: string, knownKinds: readonly string[]): ParseR
       blockLists,
       currentDragonId: (raw.currentDragonId as string | null) ?? null,
       shortcutKey: (raw.shortcutKey as string | null) ?? null,
+      ...(raw.focusTypes ? { focusTypes: raw.focusTypes as string[] } : {}),
     },
   };
 }
@@ -199,6 +204,7 @@ export type LocalState = {
   blockListIds: ReadonlySet<string>;
   currentDragonId: string | null;
   shortcutKey: string | null;
+  focusTypes: string[];
 };
 
 export type DragonUpdate = Pick<
@@ -215,6 +221,8 @@ export type RestorePlan = {
   insertSessions: Required<BackupSession>[];
   setCurrentDragonId: string | null;
   setShortcutKey: string | null;
+  /** The phone's own types plus the ones in the file, or null if the file adds none. */
+  setFocusTypes: string[] | null;
   summary: { newDragons: number; mergedDragons: number; newSessions: number; xpAdded: number };
 };
 
@@ -319,6 +327,7 @@ export function planRestore(local: LocalState, backup: Backup, ctx: RestoreConte
     xpAdded += gained;
   }
 
+  const focusTypes = ownFocusTypes(local.focusTypes, backup.focusTypes);
   const backupCurrent = backup.currentDragonId ? dragonIdMap.get(backup.currentDragonId) : undefined;
 
   return {
@@ -329,6 +338,7 @@ export function planRestore(local: LocalState, backup: Backup, ctx: RestoreConte
     insertSessions,
     setCurrentDragonId: local.currentDragonId === null && backupCurrent ? backupCurrent : null,
     setShortcutKey: local.shortcutKey === null && backup.shortcutKey ? backup.shortcutKey : null,
+    setFocusTypes: focusTypes.length > local.focusTypes.length ? focusTypes : null,
     summary: {
       newDragons: insertDragons.length,
       mergedDragons: backup.dragons.length - insertDragons.length,

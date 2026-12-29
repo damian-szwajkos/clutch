@@ -62,6 +62,7 @@ const emptyPhone = (over: Partial<LocalState> = {}): LocalState => ({
   blockListIds: new Set(['default']),
   currentDragonId: null,
   shortcutKey: null,
+  focusTypes: [],
   ...over,
 });
 
@@ -229,6 +230,21 @@ describe('ids', () => {
     expect(p.insertBlockLists).toEqual([{ id: 'dragon-L1', name: 'Pip' }]);
     expect(p.insertBlockListApps).toEqual([{ block_list_id: 'dragon-L1', package_name: 'com.example.game' }]);
     expect(p.updateDragons[0].block_list_id).toBe('dragon-L1');
+  });
+});
+
+describe('focus types the user made', () => {
+  it('adds the ones from the file to those on the phone, once', () => {
+    const file = backup({ focusTypes: ['Guitar', 'gym'] });
+    const parsed = parseBackup(serializeBackup(file), KINDS);
+    if (!parsed.ok) throw new Error(parsed.reason);
+    expect(planRestore(emptyPhone({ focusTypes: ['Gym'] }), parsed.backup, ctx()).setFocusTypes).toEqual(['Gym', 'Guitar']);
+    expect(planRestore(emptyPhone({ focusTypes: ['Gym', 'Guitar'] }), parsed.backup, ctx()).setFocusTypes).toBeNull();
+  });
+
+  it('still reads files from before, and refuses a broken list', () => {
+    expect(planRestore(emptyPhone(), backup(), ctx()).setFocusTypes).toBeNull();
+    expect(parseBackup(JSON.stringify({ ...backup(), focusTypes: [7] }), KINDS).ok).toBe(false);
   });
 });
 

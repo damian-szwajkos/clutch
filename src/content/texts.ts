@@ -3,6 +3,7 @@
  * Voice: short, warm, a little funny. The egg is "it". Never shame stopping.
  */
 import { Platform } from 'react-native';
+import { isBuiltInType } from '@/domain/focusTypes';
 import { pronoun, type Sex } from '@/domain/rules';
 
 const ios = Platform.OS === 'ios';
@@ -17,6 +18,10 @@ export const fmtMinutes = (n: number) => {
   const m = n % 60;
   return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
 };
+
+/** The name of a focus type. A type the user made is its own name. */
+export const focusTypeName = (type: string | null): string =>
+  type === null ? t.custom.types.anything : isBuiltInType(type) ? t.custom.types[type] : type;
 
 export const fmtXp = (n: number) => n.toLocaleString('en-US');
 
@@ -226,8 +231,8 @@ export const t = {
     level: (n: number) => `Level ${n}`,
     unnamedEgg: (kind: string) => `${kind} egg`,
     help: ios
-      ? 'Scan an egg to wake its dragon. Tap a dragon to rename it or set its usual session. There, tap its picture to show it in the nest.'
-      : 'Tap an egg to wake its dragon. Tap a dragon to rename it or set its usual session. There, tap its picture to show it in the nest.',
+      ? 'Scan an egg to wake its dragon. Tap a dragon to rename it or choose its focus. There, tap its picture to show it in the nest.'
+      : 'Tap an egg to wake its dragon. Tap a dragon to rename it or choose its focus. There, tap its picture to show it in the nest.',
     another: 'Got another egg?',
     anotherBody: 'Connect it and start warming it.',
     connect: 'Connect an egg',
@@ -291,9 +296,18 @@ export const t = {
   },
 
   custom: {
-    whatFor: (name: string) => `What is ${name} for?`,
+    /** `name` is null for an egg. */
+    trainsFor: (name: string | null) => (name ? `What is ${name} training for?` : 'What keeps the egg warm?'),
     types: { anything: 'Anything', work: 'Work', study: 'Study', reading: 'Reading', chores: 'Chores' },
-    usualLength: 'Usual length',
+    addType: '+ Your own',
+    addTypeLabel: 'Add your own type of focus',
+    typePlaceholder: 'Guitar, say',
+    add: 'Add',
+    removeType: (type: string) => `Remove \u201c${type}\u201d`,
+    removeTypeTitle: (type: string) => `Remove \u201c${type}\u201d?`,
+    removeTypeBody: (others: string) => `${others} will train for anything instead. No XP is lost.`,
+    remove: 'Remove',
+    focusTime: (name: string | null) => (name ? `${name}\u2019s focus time` : 'Focus time for the egg'),
     name: 'Name',
     nameHint: (fallback: string) => `Leave it empty for the default name, ${fallback}.`,
     blockList: 'Block list',

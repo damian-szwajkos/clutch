@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import ClutchNative from 'clutch-native';
 import { kindOf, labelOf, lookSprite } from '@/content/dragons';
-import { t } from '@/content/texts';
+import { focusTypeName, t } from '@/content/texts';
 import type { Dragon } from '@/db/repo';
 import { levelForXp } from '@/domain/progress';
 import { levelProgress } from '@/domain/rules';
@@ -65,7 +65,7 @@ function BigTile({ dragon: d, onPress, onLongPress }: TileProps) {
   const colors = useColors();
   const styles = useStyles();
   const { width } = useWindowDimensions();
-  const type = t.custom.types[d.sessionType ?? 'anything'];
+  const type = focusTypeName(d.sessionType);
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel={a11yLabel(d)}>
       <Tile background={colors[kindOf(d.kind).tile]} style={styles.big}>
