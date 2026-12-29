@@ -6,7 +6,8 @@
  * iOS: the app reads eggs here with Core NFC when the user presses "Scan the egg".
  */
 import Constants from 'expo-constants';
-import NfcManager, { Ndef, NfcTech, type NdefRecord } from 'react-native-nfc-manager';
+import { Platform } from 'react-native';
+import NfcManager, { Ndef, NfcError, NfcTech, type NdefRecord } from 'react-native-nfc-manager';
 import { EGG_MIME_TYPE, ndefMessageSize, NTAG213_BYTES } from '@/domain/egg';
 import { t } from '@/content/texts';
 
@@ -47,17 +48,54 @@ export function eggPayloadFromRecords(records: NdefRecord[] | undefined): string
   return null;
 }
 
-export type ScanResult = { kind: 'egg'; payload: string } | { kind: 'not-an-egg' } | { kind: 'cancelled' };
+export type ScanResult =
+  | { kind: 'egg'; payload: string }
+  | { kind: 'not-an-egg' }
+  /** A tag was there, but the connection broke every time. */
+  | { kind: 'unreadable' }
+  | { kind: 'cancelled' };
 
-/** iOS: show the system scan sheet and read one egg. */
+/** How often a broken read is tried again in one scan. Waiting for a tag doesn't count. */
+export const MAX_READS = 6;
+
+/**
+ * One read. Not NfcManager.getTag(): on iOS that hides read errors and returns a tag
+ * without a message, so an egg that moved too early looked like a foreign tag.
+ */
+async function readRecords(): Promise<NdefRecord[] | 'failed' | 'empty'> {
+  try {
+    const tag = (await NfcManager.ndefHandler.getNdefMessage()) as { ndefMessage?: NdefRecord[] } | undefined;
+    return tag?.ndefMessage?.length ? tag.ndefMessage : 'failed';
+  } catch (e) {
+    return e instanceof NfcError.ZeroLengthMessage ? 'empty' : 'failed';
+  }
+}
+
+/** iOS: show the system scan sheet and read one egg. A broken read is tried again while the sheet stays open. */
 export async function scanEgg(): Promise<ScanResult> {
   await ensureStarted();
   try {
     await NfcManager.requestTechnology(NfcTech.Ndef, { alertMessage: t.tap.scanPrompt });
-    const tag = await NfcManager.getTag();
-    const payload = eggPayloadFromRecords(tag?.ndefMessage);
-    if (payload) await NfcManager.setAlertMessageIOS(t.tap.scanSuccess).catch(() => {});
-    return payload ? { kind: 'egg', payload } : { kind: 'not-an-egg' };
+    let broken = false;
+    for (let read = 1; ; read++) {
+      const records = await readRecords();
+      if (typeof records !== 'string') {
+        const payload = eggPayloadFromRecords(records);
+        if (!payload) {
+          // Shows in the bundler's terminal what the tag holds.
+          if (__DEV__) console.log('Not an egg:', JSON.stringify(records));
+          return { kind: 'not-an-egg' };
+        }
+        await NfcManager.setAlertMessageIOS(t.tap.scanSuccess).catch(() => {});
+        return { kind: 'egg', payload };
+      }
+      // "Empty" is tried again too, in case a broken read reports it. Every time: it is empty.
+      if (records === 'failed') broken = true;
+      if (read === MAX_READS) return { kind: broken ? 'unreadable' : 'not-an-egg' };
+      await NfcManager.setAlertMessageIOS(t.tap.scanAgain).catch(() => {});
+      // Waits for the tag again. Rejects when the user closes the sheet or iOS ends the scan.
+      await NfcManager.restartTechnologyRequestIOS();
+    }
   } catch {
     return { kind: 'cancelled' };
   } finally {
@@ -72,16 +110,33 @@ export function eggMessageBytes(payload: string): number[] {
   ]);
 }
 
-/** Test panel: write an egg to a sticker. Throws with a readable message. */
+/**
+ * Test panel: write an egg to a sticker, then read it back and compare. Returns only when the
+ * sticker holds exactly this egg. Throws with a readable message.
+ */
 export async function writeEgg(payload: string): Promise<number> {
   const size = ndefMessageSize(payload, ANDROID_PACKAGE);
   if (size > NTAG213_BYTES) throw new Error(t.dev.tooBig(size));
-  await ensureStarted();
+  const ios = Platform.OS === 'ios';
   try {
+    await ensureStarted();
     await NfcManager.requestTechnology(NfcTech.Ndef, { alertMessage: t.dev.writePrompt });
-    await NfcManager.ndefHandler.writeNdefMessage(eggMessageBytes(payload));
-    return size;
+    for (let attempt = 1; attempt <= (ios ? MAX_READS : 1); attempt++) {
+      if (attempt > 1) await NfcManager.restartTechnologyRequestIOS();
+      try {
+        await NfcManager.ndefHandler.writeNdefMessage(eggMessageBytes(payload));
+      } catch {
+        continue;
+      }
+      // Connect again first, so this reads what the sticker kept, as a later scan will.
+      if (ios) await NfcManager.restartTechnologyRequestIOS();
+      const records = await readRecords();
+      if (typeof records !== 'string' && eggPayloadFromRecords(records) === payload) return size;
+    }
+  } catch {
+    // The sheet was closed or iOS ended the scan: the sticker wasn't checked.
   } finally {
     await NfcManager.cancelTechnologyRequest().catch(() => {});
   }
+  throw new Error(t.dev.writeFailed);
 }

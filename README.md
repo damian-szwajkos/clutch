@@ -203,7 +203,8 @@ the gear on the nest → **Test panel**, or **Panel** during a session.
 - **Dragon:** jump to any stage with its real hatch or evolve screen, go back to
   an egg, add XP, choose boy or girl for the next hatch.
 - **Sky in the nest:** show morning, day, evening or night, until the app is closed.
-- **Eggs:** fake taps, fake new eggs, write stickers.
+- **Eggs:** fake taps, fake new eggs, write stickers. Each write is read back and compared; only
+  "Written and checked" means the sticker is good. Writing again gives a sticker a new egg ID.
 - **App:** permissions at a glance, Setup, sample dragons, four weeks of sample
   sessions for the statistics, what a later sync would send, delete all data.
 
