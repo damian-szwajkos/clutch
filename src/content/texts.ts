@@ -336,9 +336,28 @@ export const t = {
     later: 'Skip for now',
   },
 
+  /** The iPhone test build for a free Apple account. It can't read NFC or block apps. */
+  freeBuild: {
+    noDragons: 'This is the test build. It needs no sticker: add a dragon in the test panel.',
+    openPanel: 'Add a dragon',
+    tap: 'Tap the egg (test)',
+    firstTapNote: 'This test build needs no sticker. The button acts as a tap on the egg.',
+    setup: 'This test build can\u2019t read eggs or block apps. A button acts as the tap instead.',
+    noBlocking: 'This test build can\u2019t block apps. That needs the paid Apple developer account.',
+    nothing: 'Nothing, test build',
+    focus: 'Test build: no apps are blocked.',
+  },
+
   /** Test panel, developer builds only. */
   dev: {
     title: 'Test panel',
+    add: 'Add a dragon',
+    addHint: (perMinuteXp: number, hatchXp: number) =>
+      `An egg hatches at ${fmtXp(hatchXp)} XP, which is ${hatchXp / perMinuteXp} minutes of focus. At 60\u00d7, a 25-minute session takes 25 seconds.`,
+    addStart: (speed: number) => `Add and start hatching at ${speed}\u00d7`,
+    addHatch: 'Add and hatch it now',
+    addEgg: 'Only add the egg',
+    added: (kind: string) => `${kind} egg added. It is in the nest.`,
     session: 'Session',
     notRunning: 'No session is running. The speed also counts for the next one.',
     running: (name: string, m: number, s: number) => `${name}: ${m} min ${s} s left`,
@@ -353,7 +372,7 @@ export const t = {
     outcomes: { completed: 'Completed', ended_early: 'Ended early', interrupted: 'Stopped by a restart' },
     start: (name: string) => `Start a session: ${name}`,
     dragon: 'Dragon',
-    noDragon: 'No dragon yet. Fake a new egg below.',
+    noDragon: 'No dragon yet. Add one above.',
     dragonNow: (stage: string, level: number, xp: number) => `${stage}, level ${level}, ${fmtXp(xp)} XP`,
     afterSession: 'End the session first to change XP.',
     jump: 'Jump to a stage and see it happen',

@@ -61,6 +61,18 @@ describe('native files stay in sync', () => {
     expect(groups).toContain(match?.[1]);
   });
 
+  // Expo's own module is built for iOS 17.0, so a lower app target doesn't compile.
+  it('the app, the native module and both extensions use the same iOS version', () => {
+    const plugins: (string | [string, { ios?: { deploymentTarget?: string } }])[] = JSON.parse(read('app.json')).expo.plugins;
+    const build = plugins.find((p) => Array.isArray(p) && p[0] === 'expo-build-properties')!;
+    const version = (build[1] as { ios: { deploymentTarget: string } }).ios.deploymentTarget;
+    expect(Number(version)).toBeGreaterThanOrEqual(17);
+    expect(read('modules/clutch-native/ios/ClutchNative.podspec')).toContain(`:ios => '${version}'`);
+    for (const target of ['clutch-monitor', 'clutch-shield']) {
+      expect(read(`targets/${target}/expo-target.config.js`)).toContain(`deploymentTarget: '${version}'`);
+    }
+  });
+
   it('the tag MIME type matches the Android manifest and NFC entry activity', () => {
     const manifest = read('modules/clutch-native/android/src/main/AndroidManifest.xml');
     const kotlin = read('modules/clutch-native/android/src/main/java/app/clutch/focus/clutchnative/NfcEntryActivity.kt');
@@ -96,5 +108,45 @@ describe('Android setup stays in sync', () => {
     expect(rules.FILES.clutch_data_extraction_rules).toContain('<cloud-backup>');
     expect(rules.FILES.clutch_data_extraction_rules).toContain('<device-transfer>');
     expect(read('app.json')).toContain('./modules/clutch-native/plugin/withBackupRules.js');
+  });
+});
+
+describe('iPhone build for a free Apple account', () => {
+  const root = path.resolve(__dirname, '../..');
+  const { expo } = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const build = () => require('../../app.config.js')({ config: structuredClone(expo) });
+  const names = (plugins: (string | [string, unknown])[]) => plugins.map((p) => (Array.isArray(p) ? p[0] : p));
+
+  afterEach(() => {
+    delete process.env.CLUTCH_FREE;
+    delete process.env.APPLE_TEAM_ID;
+  });
+
+  it('is the full app from app.json unless asked', () => {
+    delete process.env.CLUTCH_FREE;
+    delete process.env.APPLE_TEAM_ID;
+    expect(build()).toEqual(expo);
+  });
+
+  it('signs the full app with the paid team, never the free one', () => {
+    process.env.APPLE_TEAM_ID = 'ABCDE12345';
+    expect(build().ios).toEqual({ ...expo.ios, appleTeamId: 'ABCDE12345' });
+    process.env.CLUTCH_FREE = '1';
+    expect(build().ios.appleTeamId).toBeUndefined();
+  });
+
+  it('leaves out everything a Personal Team can\'t sign, and tells the Swift side', () => {
+    process.env.CLUTCH_FREE = '1';
+    const free = build();
+    expect(free.ios.entitlements).toBeUndefined();
+    expect(free.ios.infoPlist.ClutchFreeBuild).toBe(true);
+    expect(free.ios.bundleIdentifier).not.toBe(expo.ios.bundleIdentifier);
+    expect(free.scheme).toBe(expo.scheme);
+    expect(names(free.plugins)).toEqual(
+      names(expo.plugins).filter((p) => p !== '@bacons/apple-targets' && p !== 'react-native-nfc-manager'),
+    );
+    const swift = fs.readFileSync(path.join(root, 'modules/clutch-native/ios/ClutchShared.swift'), 'utf8');
+    expect(swift).toContain('forInfoDictionaryKey: "ClutchFreeBuild"');
   });
 });

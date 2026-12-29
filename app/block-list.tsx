@@ -22,6 +22,15 @@ export default function BlockList() {
 
 function IosPicker({ listId }: { listId: string }) {
   const [count, setCount] = useState(() => ClutchNative.pickedCount(listId));
+  if (ClutchNative.isFreeBuild()) {
+    return (
+      <Screen scroll>
+        <T variant="title">{t.blockList.title}</T>
+        <T>{t.freeBuild.noBlocking}</T>
+        <Button variant="quiet" small label={t.common.done} onPress={() => router.back()} />
+      </Screen>
+    );
+  }
   return (
     <Screen scroll>
       <T variant="title">{t.blockList.title}</T>

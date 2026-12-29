@@ -53,7 +53,9 @@ export default function Setup() {
   const pickApps = () => router.push({ pathname: '/block-list', params: { listId: DEFAULT_BLOCK_LIST_ID } });
 
   const steps: Step[] =
-    Platform.OS === 'ios'
+    ClutchNative.isFreeBuild()
+      ? [{ key: 'notifications', done: perms.notifications, act: request('notifications') }]
+      : Platform.OS === 'ios'
       ? [
           { key: 'screenTime', done: perms.screenTime, act: request('screenTime') },
           { key: 'notifications', done: perms.notifications, act: request('notifications') },
@@ -97,7 +99,7 @@ export default function Setup() {
           ) : null}
         </Tile>
       ))}
-      <T variant="small">{t.setup.awake}</T>
+      <T variant="small">{ClutchNative.isFreeBuild() ? t.freeBuild.setup : t.setup.awake}</T>
       <Button label={t.setup.finish} onPress={completeSetup} disabled={!allDone} />
       {!allDone ? <Button small variant="quiet" label={t.setup.later} onPress={completeSetup} /> : null}
     </Screen>

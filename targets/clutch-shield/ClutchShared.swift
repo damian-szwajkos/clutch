@@ -9,6 +9,9 @@ import ManagedSettings
 enum ClutchShared {
   /// Must match ios.entitlements["com.apple.security.application-groups"] in app.json.
   static let appGroup = "group.app.clutch.focus"
+  /// The test build for a free Apple account (CLUTCH_FREE=1, see app.config.js). It has no
+  /// app group, no extensions and no Screen Time, so state stays in the app itself.
+  static let isFreeBuild = Bundle.main.object(forInfoDictionaryKey: "ClutchFreeBuild") as? Bool ?? false
   static let monitorName = "clutch.session"
   /// Starts when a pause runs out, to block the apps again.
   static let pauseMonitorName = "clutch.pause"
@@ -63,7 +66,16 @@ enum ClutchShared {
     var outcome: String
   }
 
-  static var defaults: UserDefaults? { UserDefaults(suiteName: appGroup) }
+  static var defaults: UserDefaults? { isFreeBuild ? .standard : UserDefaults(suiteName: appGroup) }
+
+  /// Files the app and its extensions share.
+  static var sharedFolder: URL? {
+    if isFreeBuild {
+      return try? FileManager.default.url(
+        for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    }
+    return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+  }
 
   static var store: ManagedSettingsStore { ManagedSettingsStore(named: .init(storeName)) }
 
@@ -78,9 +90,7 @@ enum ClutchShared {
   /// (UIDevice is main-thread only). nil if the file can't be read or written,
   /// for example before the first unlock after a restart.
   static func currentDeviceId() -> String? {
-    guard let dir = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup) else {
-      return nil
-    }
+    guard let dir = sharedFolder else { return nil }
     var url = dir.appendingPathComponent("device-id")
     if let id = try? String(contentsOf: url, encoding: .utf8), !id.isEmpty { return id }
     do {
@@ -203,7 +213,7 @@ enum ClutchShared {
     ))
     saveFinished(list)
     saveActive(nil)
-    store.clearAllSettings()
+    liftShields()
   }
 
   // MARK: blocking
@@ -215,7 +225,12 @@ enum ClutchShared {
     return try? PropertyListDecoder().decode(FamilyActivitySelection.self, from: data)
   }
 
+  static func liftShields() {
+    if !isFreeBuild { store.clearAllSettings() }
+  }
+
   static func applyShields(blockListId: String) {
+    if isFreeBuild { return }
     let store = ClutchShared.store
     store.clearAllSettings()
     guard let s = loadSelection(blockListId) else { return }

@@ -14,6 +14,8 @@ import type {
 declare class ClutchNativeModule extends NativeModule<ClutchNativeEvents> {
   /** Smoke test for milestone 0. */
   hello(): string;
+  /** iOS: the test build for a free Apple account, without NFC and blocking. Android: always false. */
+  isFreeBuild(): boolean;
 
   getPermissions(): Promise<NativePermissions>;
   openPermissionSettings(which: PermissionKey): void;

@@ -58,11 +58,13 @@ public class ClutchNativeModule: Module {
       "Clutch native is here (iOS \(UIDevice.current.systemVersion))"
     }
 
+    Function("isFreeBuild") { ClutchShared.isFreeBuild }
+
     // MARK: permissions
 
     AsyncFunction("getPermissions") { () async -> [String: Any] in
       let settings = await UNUserNotificationCenter.current().notificationSettings()
-      let nfc = NFCNDEFReaderSession.readingAvailable
+      let nfc = !ClutchShared.isFreeBuild && NFCNDEFReaderSession.readingAvailable
       return [
         "platform": "ios",
         "nfcAvailable": nfc,
@@ -70,7 +72,7 @@ public class ClutchNativeModule: Module {
         "tagLaunch": true,
         "usageAccess": true,
         "overlay": true,
-        "screenTime": AuthorizationCenter.shared.authorizationStatus == .approved,
+        "screenTime": !ClutchShared.isFreeBuild && AuthorizationCenter.shared.authorizationStatus == .approved,
         "notifications": settings.authorizationStatus == .authorized
           || settings.authorizationStatus == .provisional,
       ]
@@ -87,6 +89,7 @@ public class ClutchNativeModule: Module {
     AsyncFunction("requestPermission") { (which: String) async -> Bool in
       switch which {
       case "screenTime":
+        if ClutchShared.isFreeBuild { return false }
         do {
           try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
         } catch {
@@ -108,7 +111,7 @@ public class ClutchNativeModule: Module {
     }
 
     AsyncFunction("pickApps") { (blockListId: String, promise: Promise) in
-      guard let presenter = self.appContext?.utilities?.currentViewController() else {
+      guard !ClutchShared.isFreeBuild, let presenter = self.appContext?.utilities?.currentViewController() else {
         promise.resolve(Self.pickedCount(blockListId))
         return
       }
@@ -176,7 +179,7 @@ public class ClutchNativeModule: Module {
       else { return false }
       a.pausedAtMono = ClutchShared.monotonicMs()
       ClutchShared.saveActive(a)
-      ClutchShared.store.clearAllSettings()
+      ClutchShared.liftShields()
       Self.schedule(a)
       return true
     }
@@ -265,7 +268,7 @@ public class ClutchNativeModule: Module {
     // extension didn't run (e.g. the schedule could not be registered).
     OnAppEntersForeground {
       if ClutchShared.reconcile() == nil {
-        ClutchShared.store.clearAllSettings()
+        ClutchShared.liftShields()
       }
     }
   }
@@ -290,7 +293,7 @@ public class ClutchNativeModule: Module {
     if ClutchShared.isPaused(a) {
       monitor(ClutchShared.pauseMonitorName, inMs: ClutchShared.pauseLeftMs(a))
     } else {
-      DeviceActivityCenter().stopMonitoring([DeviceActivityName(ClutchShared.pauseMonitorName)])
+      stopMonitoring([ClutchShared.pauseMonitorName])
     }
     scheduleNotifications(a)
   }
@@ -299,6 +302,7 @@ public class ClutchNativeModule: Module {
   /// at least 15 minutes, so for less the interval starts at that moment
   /// instead of ending then. The extension treats both the same.
   static func monitor(_ activity: String, inMs: Double) {
+    if ClutchShared.isFreeBuild { return }
     let center = DeviceActivityCenter()
     let name = DeviceActivityName(activity)
     center.stopMonitoring([name])
@@ -323,11 +327,9 @@ public class ClutchNativeModule: Module {
     }
   }
 
-  static func stopMonitoring() {
-    DeviceActivityCenter().stopMonitoring([
-      DeviceActivityName(ClutchShared.monitorName),
-      DeviceActivityName(ClutchShared.pauseMonitorName),
-    ])
+  static func stopMonitoring(_ names: [String] = [ClutchShared.monitorName, ClutchShared.pauseMonitorName]) {
+    if ClutchShared.isFreeBuild { return }
+    DeviceActivityCenter().stopMonitoring(names.map { DeviceActivityName($0) })
   }
 
   static func scheduleNotifications(_ a: ClutchShared.Active) {
@@ -360,7 +362,7 @@ public class ClutchNativeModule: Module {
       let uri = uri,
       let source = URL(string: uri),
       source.isFileURL,
-      let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: ClutchShared.appGroup)
+      let container = ClutchShared.sharedFolder
     else { return nil }
     let target = container.appendingPathComponent("shield-sprite.png")
     try? FileManager.default.removeItem(at: target)

@@ -1,23 +1,25 @@
 import * as Crypto from 'expo-crypto';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import ClutchNative, { type NativePermissions, type Outcome } from 'clutch-native';
+import { sprite, spriteNames } from '@/content/artPack';
 import { KINDS, kindOf, STAGE_NAMES, stageOf } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { resetDatabase } from '@/db/client';
 import { getSetting, setSetting, unsentChanges, type Dragon } from '@/db/repo';
-import { TEST_SPEEDS } from '@/domain/devtools';
+import { TEST_SPEEDS, type TestSpeed } from '@/domain/devtools';
 import { encodeEggPayload, newEggId } from '@/domain/egg';
-import { levelForXp } from '@/domain/progress';
-import { STAGE_ORDER } from '@/domain/rules';
+import { levelForXp, XP_PER_MINUTE } from '@/domain/progress';
+import { HATCH_XP, STAGE_ORDER } from '@/domain/rules';
 import { writeEgg } from '@/nfc/eggTag';
-import { devAddHistory, devAddMinutes, devAddSamples, devJumpToStage, setTestSpeed, useTestSpeed } from '@/session/dev';
+import { devAddEgg, devAddHistory, devAddMinutes, devAddSamples, devJumpToStage, setTestSpeed, useTestSpeed } from '@/session/dev';
 import { useClutch } from '@/state/ClutchProvider';
-import { space } from '@/theme';
+import { colors, space } from '@/theme';
 import { Button } from '@/ui/Button';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
+import { Sprite } from '@/ui/Sprite';
 import { T } from '@/ui/Text';
 import { Tile } from '@/ui/Tile';
 
@@ -41,6 +43,7 @@ export default function Dev() {
   const [log, setLog] = useState(() => ClutchNative.hello());
   const [forced, setForced] = useState<string | null>(null);
   const [perms, setPerms] = useState<NativePermissions | null>(null);
+  const [kind, setKind] = useState<string>(KINDS[0].id);
   const [busy, setBusy] = useState(false);
   const [unsent, setUnsent] = useState<{ dragons: number; sessions: number } | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -79,6 +82,8 @@ export default function Dev() {
 
   const running = tap.kind === 'running' ? tap : null;
   const close = () => leave(!!running);
+  // In real time an egg takes 100 minutes, so hatching starts fast unless another speed is picked.
+  const hatchSpeed: TestSpeed = speed === 1 ? 60 : speed;
   const secondsLeft = running ? Math.max(0, Math.ceil((running.endsAt - now) / 1000)) : 0;
   const runningDragon = running ? dragons.find((d) => d.id === running.dragonId) : null;
 
@@ -127,6 +132,58 @@ export default function Dev() {
   return (
     <Screen scroll>
       <Header title={t.dev.title} />
+
+      <Section title={t.dev.add}>
+        <View style={styles.row}>
+          {KINDS.map((k) => (
+            <Pressable
+              key={k.id}
+              onPress={() => setKind(k.id)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: kind === k.id }}
+              accessibilityLabel={k.name}
+              style={[styles.kind, { backgroundColor: k.tile }, kind === k.id && styles.kindOn]}
+            >
+              <Sprite sprite={sprite(spriteNames.egg(k.id, 0))} maxHeight={72} maxWidth={72} />
+              <T variant="label">{k.name}</T>
+            </Pressable>
+          ))}
+        </View>
+        <Button
+          small
+          disabled={busy || !!running}
+          label={t.dev.addStart(hatchSpeed)}
+          onPress={() =>
+            run(async () => {
+              const d = await devAddEgg(kind);
+              await refresh();
+              setTestSpeed(hatchSpeed);
+              close();
+              begin(d.id);
+            })
+          }
+        />
+        <Button
+          small
+          variant="light"
+          disabled={busy || !!running}
+          label={t.dev.addHatch}
+          onPress={() => grow(async () => devJumpToStage(await devAddEgg(kind), 'sootling'))}
+        />
+        <Button
+          small
+          variant="light"
+          disabled={busy || !!running}
+          label={t.dev.addEgg}
+          onPress={() =>
+            run(async () => {
+              await devAddEgg(kind);
+              say(t.dev.added(kindOf(kind).name));
+            })
+          }
+        />
+        <T variant="small">{running ? t.dev.afterSession : t.dev.addHint(XP_PER_MINUTE, HATCH_XP)}</T>
+      </Section>
 
       <Section title={t.dev.session}>
         <T variant="small">
@@ -297,9 +354,11 @@ export default function Dev() {
             }}
           />
         ))}
-        {KINDS.map((k) => (
-          <Button key={k.id} small variant={k.ships ? 'primary' : 'light'} label={t.dev.write(k.name)} onPress={() => write(k.id)} />
-        ))}
+        {ClutchNative.isFreeBuild()
+          ? null
+          : KINDS.map((k) => (
+              <Button key={k.id} small variant={k.ships ? 'primary' : 'light'} label={t.dev.write(k.name)} onPress={() => write(k.id)} />
+            ))}
         <T variant="small">{log}</T>
       </Section>
 
@@ -344,6 +403,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 const styles = StyleSheet.create({
   box: { gap: space.s },
   row: { flexDirection: 'row', gap: space.s },
+  kind: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 20, borderWidth: 3, borderColor: 'transparent' },
+  kindOn: { borderColor: colors.ink },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   flex: { flex: 1, paddingHorizontal: 8 },
 });

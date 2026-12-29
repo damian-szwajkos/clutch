@@ -42,18 +42,49 @@ npm test
 npx tsc --noEmit
 ```
 
-### iPhone (Mac with Xcode 16+, iPhone 7 or newer)
+### iPhone, full app (paid Apple developer account)
 
-1. Put your Apple Team ID in `app.json` → `expo.ios.appleTeamId`.
-2. In the Apple Developer portal, the bundle ids `app.clutch.focus`,
-   `app.clutch.focus.device-activity-monitor` and `app.clutch.focus.shield-config` need
-   the App Group `group.app.clutch.focus`, Family Controls (Development), and the app
-   also NFC Tag Reading. Xcode's automatic signing usually sets this up.
-3. Build:
+Written for Xcode 27.3, which needs macOS 26.6 or later and an iPhone with iOS 17 or later.
+Development builds need no request to Apple.
+
+Once:
+
+1. Xcode → Settings → Accounts: your Apple Account shows the paid team (without
+   "Personal Team"). Copy its Team ID from developer.apple.com/account → Membership details,
+   and accept any open agreement there.
+2. Write the Team ID to `.env.local`, which git ignores:
 
 ```bash
-npx expo run:ios --device
+echo "APPLE_TEAM_ID=ABCDE12345" > .env.local
 ```
+
+3. Connect the iPhone by cable, trust the Mac, and turn on Settings → Privacy & Security →
+   Developer Mode on the iPhone.
+4. Install the packages and make the Xcode project. Do this again after a change to `app.json`,
+   `targets/` or the packages, and after a free build:
+
+```bash
+npm install
+```
+
+```bash
+npm run ios:setup
+```
+
+Build:
+
+1. Start the bundler and leave it running: `npm start`
+2. In a second terminal: `open ios/Clutch.xcworkspace`
+3. In the **Signing & Capabilities** tab, the targets **Clutch**, **ClutchMonitor** and **ClutchShield**
+   show your team and no red error. Xcode registers the ids `app.clutch.focus`,
+   `app.clutch.focus.device-activity-monitor` and `app.clutch.focus.shield-config`, the App Group
+   `group.app.clutch.focus`, NFC and Family Controls (Development) by itself.
+4. Choose the scheme **Clutch** and your iPhone at the top, and press **Run**.
+
+Make the first build in Xcode, not with `npx expo run:ios --device`: with a team set, that command
+does not let Xcode create missing signing profiles. On Xcode 27.2 it was also reported to stop with
+"identified as 'com.apple.dt.Xcode'" (expo/expo issue 52721). Once Xcode has built the app,
+`npm run ios` is worth a try. If only JavaScript changed, `npm start` is enough.
 
 On iPhone, eggs are read with **Scan the egg**. For tap-and-go, open a dragon in the
 Dragons tab, copy its Shortcuts link, and make a Shortcuts automation: *NFC → scan the egg →
@@ -61,6 +92,50 @@ Open URLs → paste the link*, with *Ask Before Running* off.
 
 In a development build, open the gear on the nest → **Test panel** to write an Ember or Moss egg to
 an NTAG213/215 sticker (this works on iPhone and Android).
+
+### iPhone with a free Apple account (test build)
+
+A free account (Personal Team) can't sign Family Controls or NFC, so this build leaves
+them out: it blocks no apps and can't scan or write stickers. Sessions, XP, hatching,
+evolutions, statistics, backup and the finish notification work. It is a separate app, "Clutch Test"
+(`app.clutch.focus.free`), so the full app's id stays unused until the paid account.
+
+Once:
+
+1. Xcode → Settings → Accounts: add your Apple Account. Then **Manage Certificates** → **+** →
+   **Apple Development**.
+2. Connect the iPhone by cable and trust the Mac. Turn on Settings → Privacy & Security →
+   Developer Mode on the iPhone (it shows up after Xcode has seen the phone), and restart it.
+3. Make the Xcode project:
+
+```bash
+npm install
+```
+
+```bash
+npm run ios:free:setup
+```
+
+Build and install. A free signature lasts 7 days: when the app stops opening, run
+`npm run ios:free:setup` and this again:
+
+```bash
+npm run ios:free
+```
+
+The first time, the iPhone asks you to trust the developer: Settings → General →
+VPN & Device Management. The app loads its code from the Mac, so keep the terminal open
+and both on the same Wi-Fi. If only the code changed, `npm start` is enough.
+
+If Xcode says the bundle id is not available, pick your own and use it in both commands:
+`CLUTCH_FREE_BUNDLE_ID=com.yourname.clutchtest npm run ios:free:setup`.
+
+In this build **Tap the egg (test)** replaces scanning. A real NFC sticker can still start
+a session through the Shortcuts automation described above, because there iOS reads the sticker.
+
+Dragons don't
+move to the full app by themselves: save a backup in one and restore it in the other. Then delete
+Clutch Test, because both apps answer to `clutch://` links.
 
 ### Android (real phone with NFC, USB debugging on, Android SDK installed)
 
@@ -113,6 +188,8 @@ If the names or export scale differ, change `src/content/artPack.ts`
 Development builds only (`npx expo run:ios --device` makes one). Open it with
 the gear on the nest → **Test panel**, or **Panel** during a session.
 
+- **Add a dragon:** pick Ember, Moss or Frost, then start hatching it in a fast session,
+  hatch it at once with the real hatch screen, or only add the egg. No sticker needed.
 - **Session:** run at 10×, 60× or 300×, skip minutes, leave only 30 seconds, or
   end as completed, ended early or stopped by a restart. The native side does the
   skipping, so blocking, the notification and XP work as in a real session. The
@@ -129,7 +206,16 @@ dragons you want to keep.
 
 ## Checks only a real phone can do
 
-iPhone, after building:
+iPhone, free test build:
+
+1. Settings → Test panel → Add a dragon → pick one → **Add and start hatching at 60×**: after the
+   countdown a 25-minute session takes about 25 seconds and gives 250 XP. Four of them hatch the egg.
+2. **Add and hatch it now**: the reward, the hatch screen and the name field come in turn.
+3. During a session press **Tap the egg (test)**: "Pause or end?" opens. Pause and continue.
+4. At 1×, leave 30 seconds, lock the iPhone and wait: the finish notification arrives.
+5. Close and reopen Clutch Test: the dragons are still there.
+
+iPhone, full app, after building:
 
 1. Press **Scan the egg** and hold the iPhone to a written egg: the egg is
    connected (Setup first, the first time).
