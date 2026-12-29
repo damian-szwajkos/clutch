@@ -1,10 +1,11 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { kindOf, STAGE_NAMES, stageOf, stageSprite } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { levelForXp, xpForLevel } from '@/domain/progress';
 import { STAGE_FROM_LEVEL, STAGE_ORDER } from '@/domain/rules';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, radius, space } from '@/theme';
+import { radius, space } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Screen } from '@/ui/Screen';
 import { Sprite } from '@/ui/Sprite';
 import { T } from '@/ui/Text';
@@ -15,6 +16,8 @@ const HERE = 1.35;
 
 /** All stages. Future stages are only a shadow. */
 export default function Growth() {
+  const colors = useColors();
+  const styles = useStyles();
   const { current } = useClutch();
   const kind = current?.kind ?? 'ember';
   const xp = current?.xp ?? 0;
@@ -45,7 +48,7 @@ export default function Growth() {
             key={stage}
             accessible
             accessibilityState={{ selected: isHere }}
-            style={[styles.row, isHere && [styles.here, { backgroundColor: kindOf(kind).tile }]]}
+            style={[styles.row, isHere && [styles.here, { backgroundColor: colors[kindOf(kind).tile] }]]}
           >
             <View style={styles.art}>
               <Sprite
@@ -71,7 +74,7 @@ export default function Growth() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   list: { gap: 2 },
   title: { marginHorizontal: 4, marginBottom: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.m, minHeight: 108, borderRadius: radius.tile, paddingHorizontal: 14 },
@@ -80,4 +83,4 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: 1 },
   hereName: { fontSize: 26, lineHeight: 30 },
   hereText: { color: colors.ink },
-});
+}));

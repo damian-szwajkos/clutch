@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { t } from '@/content/texts';
-import { colors } from '@/theme';
+import { makeStyles } from '@/ui/theme';
 import { T } from './Text';
 
 /** More than this is a number, because dots would be too many to count. */
@@ -10,6 +10,7 @@ type Props = { count: number; index: number; onPress: () => void };
 
 /** Shows that there are more dragons to swipe to. A press opens the picker. */
 export function PageDots({ count, index, onPress }: Props) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -28,9 +29,9 @@ export function PageDots({ count, index, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
-  pill: { minHeight: 28, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colors.white },
+const useStyles = makeStyles((colors) => ({
+  pill: { minHeight: 28, borderRadius: 14, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 7, backgroundColor: colors.surface },
   pressed: { opacity: 0.8 },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.shadow },
   here: { width: 20, backgroundColor: colors.ink },
-});
+}));

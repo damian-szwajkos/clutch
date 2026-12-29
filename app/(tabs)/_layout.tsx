@@ -3,7 +3,8 @@ import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '@/content/texts';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, fonts } from '@/theme';
+import { fonts } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { TabIcon, type TabIconName } from '@/ui/TabIcon';
 
 const icon = (name: TabIconName) =>
@@ -15,6 +16,8 @@ const BAR_HEIGHT = 66;
 
 /** Nest, Dragons and Growth from the brief, and Stats, which the owner added. */
 export default function TabsLayout() {
+  const colors = useColors();
+  const styles = useStyles();
   const { tap } = useClutch();
   const insets = useSafeAreaInsets();
   // Never show the colour scene while a session runs.
@@ -39,9 +42,9 @@ export default function TabsLayout() {
   );
 }
 
-const styles = StyleSheet.create({
-  bar: { borderTopWidth: 0, elevation: 0, shadowOpacity: 0, backgroundColor: colors.white },
+const useStyles = makeStyles((colors) => ({
+  bar: { borderTopWidth: 0, elevation: 0, shadowOpacity: 0, backgroundColor: colors.surface },
   item: { paddingTop: 5 },
   icon: { width: 60, height: 34 },
   label: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 18 },
-});
+}));

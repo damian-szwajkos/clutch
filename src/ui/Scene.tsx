@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SCENE, sprite, spriteNames } from '@/content/artPack';
-import { colors, radius } from '@/theme';
+import { radius } from '@/theme';
+import { makeStyles, useTheme } from '@/ui/theme';
 import { NestPager, type NestPagerProps } from './NestPager';
 import { snapArtScale, Sprite } from './Sprite';
 
@@ -24,6 +25,8 @@ const MAX_CROP = 0.16;
 
 /** The nest, then the eggs and dragons to swipe through, then the nest's front rim. Put a Sheet right after it. */
 export function NestScene({ dragons, index, onIndexChange, onHold, overlay, footer, panel }: Props) {
+  const styles = useStyles();
+  const night = useTheme().theme === 'dark';
   const { width, height } = useWindowDimensions();
   const s = snapArtScale((width * (height >= TALL ? ZOOM : 1)) / SCENE.width, 'nearest');
   const w = SCENE.width * s;
@@ -35,7 +38,7 @@ export function NestScene({ dragons, index, onIndexChange, onHold, overlay, foot
   return (
     <View style={[styles.wrap, { height: h * GROUND - crop + radius.sheet }]}>
       <View style={picture}>
-        <Sprite sprite={sprite(spriteNames.sceneNest)} scale={s} style={StyleSheet.absoluteFill} />
+        <Sprite sprite={sprite(night ? spriteNames.sceneNestNight : spriteNames.sceneNest)} scale={s} style={StyleSheet.absoluteFill} />
       </View>
       {dragons.length ? (
         <NestPager
@@ -52,7 +55,7 @@ export function NestScene({ dragons, index, onIndexChange, onHold, overlay, foot
       ) : null}
       {/* The rim is drawn over the dragons, but lets the finger through to them. */}
       <View style={picture} pointerEvents="none">
-        <Sprite sprite={sprite(spriteNames.sceneNestFront)} scale={s} style={StyleSheet.absoluteFill} />
+        <Sprite sprite={sprite(night ? spriteNames.sceneNestNightFront : spriteNames.sceneNestFront)} scale={s} style={StyleSheet.absoluteFill} />
       </View>
       {overlay ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
@@ -68,7 +71,7 @@ export function NestScene({ dragons, index, onIndexChange, onHold, overlay, foot
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { width: '100%', backgroundColor: colors.sky, overflow: 'hidden' },
   footer: { position: 'absolute', left: 0, right: 0, bottom: radius.sheet + 6, alignItems: 'center' },
-});
+}));

@@ -7,6 +7,7 @@
  */
 import type { Stage } from '@/domain/progress';
 import type { Sex } from '@/domain/rules';
+import { MOVES } from './moves.generated';
 import { SPRITES, SPRITE_SIZES, type SpriteKey } from './sprites.generated';
 
 /** PNG pixels per art pixel. Sizes in this file are in art pixels. */
@@ -41,6 +42,9 @@ export const spriteNames = {
   sceneNest: 'scene-nest',
   sceneNestFront: 'scene-nest-front',
   sceneFocus: 'scene-focus',
+  /** The same nest by moonlight, for the dark theme. Same size and position. */
+  sceneNestNight: 'scene-nest-night',
+  sceneNestNightFront: 'scene-nest-night-front',
 } as const;
 
 export function hasSprite(name: string): name is SpriteKey {
@@ -55,6 +59,12 @@ export function sprite(name: string, fallback?: string): SpriteRef {
   if (!key) throw new Error(`Missing sprite "${name}". Run npm run assets, or check artPack.ts.`);
   return { source: SPRITES[key], ...SPRITE_SIZES[key], name: key };
 }
+
+/** The animations of a dragon, if it has them. Made by scripts/build-dragon-moves.py. */
+export const movesOf = (s: SpriteRef) => MOVES[s.name] ?? null;
+
+/** Eggs rock now and then; a dragon without animations only breathes. */
+export const isShell = (s: SpriteRef) => /^(egg|hatching)-/.test(s.name);
 
 /** Size in art pixels. */
 export const artSize = (s: SpriteRef) => ({ w: s.w / EXPORT_SCALE, h: s.h / EXPORT_SCALE });

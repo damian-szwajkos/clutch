@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import { colors } from '@/theme';
+import { useColors } from '@/ui/theme';
 import { T } from './Text';
 
 type Props = {
@@ -19,6 +19,7 @@ type Props = {
 
 /** A small bar chart in one colour, starting at zero. The tallest bar fills the height. */
 export function Bars({ values, labels, showValues, highlight = null, height = 118, gap = 6, onDark, accessibilityLabel }: Props) {
+  const colors = useColors();
   const max = Math.max(1, ...values);
   const text = { color: onDark ? colors.white : colors.muted };
   const bar = onDark ? colors.white : colors.teal;

@@ -1,12 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 import ClutchNative, { type NativePermissions, type PermissionKey } from 'clutch-native';
 import { t } from '@/content/texts';
 import { blockListApps } from '@/db/repo';
 import { DEFAULT_BLOCK_LIST_ID } from '@/db/schema';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { makeStyles } from '@/ui/theme';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { T } from '@/ui/Text';
@@ -17,6 +18,7 @@ type Step = { key: StepKey; done: boolean; act: () => void | Promise<void> };
 
 /** One step per permission, in plain words, with a check mark once it is granted. Then the apps to block. */
 export default function Setup() {
+  const styles = useStyles();
   const { completeSetup } = useClutch();
   const [perms, setPerms] = useState<NativePermissions | null>(null);
   const [appCount, setAppCount] = useState(0);
@@ -106,10 +108,10 @@ export default function Setup() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1, gap: 2 },
   row: { flexDirection: 'row', gap: space.m, alignItems: 'center' },
-  check: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
-  checkDone: { backgroundColor: colors.teal },
+  check: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface },
+  checkDone: { backgroundColor: colors.tealTile },
   onTeal: { color: colors.white },
-});
+}));

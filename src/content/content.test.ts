@@ -32,7 +32,7 @@ describe('art pack', () => {
         }
       }
     }
-    for (const name of [spriteNames.sceneNest, spriteNames.sceneNestFront, spriteNames.sceneFocus]) {
+    for (const name of [spriteNames.sceneNest, spriteNames.sceneNestFront, spriteNames.sceneNestNight, spriteNames.sceneNestNightFront, spriteNames.sceneFocus]) {
       if (!hasSprite(name)) missing.push(name);
     }
     expect([...new Set(missing)]).toEqual([]);

@@ -95,7 +95,15 @@ def main():
     nest = without_leaf(Image.open(source / 'clutch-bg-nest.webp').convert('RGB'))
     front = nest_front(nest)
     nest.crop(SCENE_CROP).save(OUT / 'scene-nest.png')
-    front.crop(SCENE_CROP).save(OUT / 'scene-nest-front.png')
+    front = front.crop(SCENE_CROP)
+    front.save(OUT / 'scene-nest-front.png')
+    # The night picture was made from the cropped day one, so its nest is in the same place.
+    night = Image.open(source / 'clutch-bg-nest-night.webp').convert('RGB').resize(front.size, Image.LANCZOS)
+    night.save(OUT / 'scene-nest-night.png')
+    rim = night.convert('RGBA')
+    rim.putalpha(front.getchannel('A'))
+    clear = Image.new('RGBA', front.size, (0, 0, 0, 0))
+    Image.composite(rim, clear, front.getchannel('A').point(lambda a: 255 if a else 0)).save(OUT / 'scene-nest-night-front.png')
     without_moon(Image.open(source / 'clutch-bg-focus.webp').convert('RGB')).save(OUT / 'scene-focus.png')
 
     # Not used in version 1: `later-` files are skipped by `npm run assets`.

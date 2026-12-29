@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { dragonName, kindOf, lookSprite, whoOf } from '@/content/dragons';
 import { t } from '@/content/texts';
@@ -8,7 +8,8 @@ import { getDragon, markSessionsSeen, unseenSessions, xpBeforeSessions, type Dra
 import { levelForXp } from '@/domain/progress';
 import { celebrationFor, levelProgress, type Celebration } from '@/domain/rules';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Button } from '@/ui/Button';
 import { ProgressBar } from '@/ui/Progress';
 import { Sheet } from '@/ui/Sheet';
@@ -43,6 +44,8 @@ async function loadSummary(): Promise<Summary | null> {
 }
 
 export default function Reward() {
+  const colors = useColors();
+  const styles = useStyles();
   const { refresh } = useClutch();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -73,9 +76,9 @@ export default function Reward() {
   };
 
   return (
-    <View style={[styles.fill, { backgroundColor: kindOf(dragon.kind).tile }]}>
+    <View style={[styles.fill, { backgroundColor: colors[kindOf(dragon.kind).tile] }]}>
       <View style={[styles.art, { paddingTop: insets.top }]}>
-        <Sprite sprite={shown} scale={20} maxHeight={Math.min(300, height * 0.34)} maxWidth={width * 0.75} bob />
+        <Sprite sprite={shown} scale={20} maxHeight={Math.min(300, height * 0.34)} maxWidth={width * 0.75} alive />
       </View>
       <Sheet style={{ paddingBottom: insets.bottom + space.s }}>
         <T variant="title" accessibilityRole="header">
@@ -113,9 +116,9 @@ export default function Reward() {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.white },
+const useStyles = makeStyles((colors) => ({
+  fill: { flex: 1, backgroundColor: colors.surface },
   art: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: space.xl },
   xp: { gap: 2, paddingVertical: space.m },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-});
+}));

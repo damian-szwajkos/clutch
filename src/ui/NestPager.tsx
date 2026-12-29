@@ -96,7 +96,7 @@ export function NestPager({ dragons, index, onIndexChange, onHold, width, scale,
             {/* Only the neighbours can come into view with one swipe. */}
             {Math.abs(i - index) <= 1 ? (
               <View style={[styles.subject, { height: restY, left: center - w / 2, width: w }]} pointerEvents="none">
-                <Sprite sprite={lookSprite(d)} scale={scale * SCENE.subjectScale[stageOf(d)]} bob={here} />
+                <Sprite sprite={lookSprite(d)} scale={scale * SCENE.subjectScale[stageOf(d)]} alive={here} />
               </View>
             ) : null}
           </Pressable>

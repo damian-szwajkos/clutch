@@ -43,6 +43,8 @@ export const SPRITES = {
   'hatching-moss': require('../../assets/sprites/hatching-moss.png'),
   'scene-focus': require('../../assets/sprites/scene-focus.png'),
   'scene-nest-front': require('../../assets/sprites/scene-nest-front.png'),
+  'scene-nest-night-front': require('../../assets/sprites/scene-nest-night-front.png'),
+  'scene-nest-night': require('../../assets/sprites/scene-nest-night.png'),
   'scene-nest': require('../../assets/sprites/scene-nest.png'),
 } as const;
 
@@ -88,6 +90,8 @@ export const SPRITE_SIZES: Record<SpriteKey, { w: number; h: number }> = {
   'hatching-moss': { w: 402, h: 500 },
   'scene-focus': { w: 1168, h: 2032 },
   'scene-nest-front': { w: 1328, h: 1532 },
+  'scene-nest-night-front': { w: 1328, h: 1532 },
+  'scene-nest-night': { w: 1328, h: 1532 },
   'scene-nest': { w: 1328, h: 1532 },
 };
 

@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, radius } from '@/theme';
+import { Pressable, type StyleProp, type ViewStyle } from 'react-native';
+import { radius } from '@/theme';
+import { makeStyles } from '@/ui/theme';
 import { T } from './Text';
 
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
 
 /** One of several options. The chosen one is dark. */
 export function Choice({ label, detail, selected, onPress, accessibilityLabel, style }: Props) {
+  const styles = useStyles();
   const ink = selected && styles.onInk;
   return (
     <Pressable
@@ -35,10 +37,10 @@ export function Choice({ label, detail, selected, onPress, accessibilityLabel, s
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   big: { minHeight: 72, borderRadius: radius.choice, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
   chip: { minHeight: 44, borderRadius: 22, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
   selected: { backgroundColor: colors.ink },
-  onInk: { color: colors.white },
+  onInk: { color: colors.surface },
   detail: { color: colors.ink },
-});
+}));

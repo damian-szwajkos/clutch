@@ -4,7 +4,8 @@ import { kindOf, labelOf, lookSprite } from '@/content/dragons';
 import { t } from '@/content/texts';
 import type { Dragon } from '@/db/repo';
 import { levelForXp } from '@/domain/progress';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Button } from './Button';
 import { Sheet } from './Sheet';
 import { Sprite } from './Sprite';
@@ -21,6 +22,8 @@ type Props = {
 
 /** Every egg and dragon, to choose the one in the nest. */
 export function DragonPicker({ visible, dragons, currentId, onPick, onClose }: Props) {
+  const colors = useColors();
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   return (
@@ -43,7 +46,7 @@ export function DragonPicker({ visible, dragons, currentId, onPick, onClose }: P
                   accessibilityLabel={`${labelOf(d)}, ${t.dragons.level(levelForXp(d.xp))}`}
                   style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
                 >
-                  <Tile background={kindOf(d.kind).tile} style={styles.tile}>
+                  <Tile background={colors[kindOf(d.kind).tile]} style={styles.tile}>
                     <View style={styles.art}>
                       <Sprite sprite={lookSprite(d)} scale={20} maxWidth={84} maxHeight={76} />
                     </View>
@@ -65,7 +68,7 @@ export function DragonPicker({ visible, dragons, currentId, onPick, onClose }: P
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   scrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   cell: { width: '31%' },
@@ -74,4 +77,4 @@ const styles = StyleSheet.create({
   art: { height: 80, alignItems: 'center', justifyContent: 'flex-end', marginBottom: 6 },
   center: { textAlign: 'center' },
   ink: { color: colors.ink },
-});
+}));

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, useWindowDimensions, View } from 'react-native';
 import ClutchNative from 'clutch-native';
 import { kindOf, labelOf, lookSprite } from '@/content/dragons';
 import { t } from '@/content/texts';
@@ -7,7 +7,7 @@ import type { Dragon } from '@/db/repo';
 import { levelForXp } from '@/domain/progress';
 import { levelProgress } from '@/domain/rules';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Button } from '@/ui/Button';
 import { ProgressBar } from '@/ui/Progress';
 import { Screen } from '@/ui/Screen';
@@ -16,6 +16,7 @@ import { T } from '@/ui/Text';
 import { Tile } from '@/ui/Tile';
 
 export default function Dragons() {
+  const styles = useStyles();
   const { dragons, current, scan, say, setCurrent } = useClutch();
   const connect = () => {
     if (ClutchNative.isFreeBuild()) router.push('/dev');
@@ -61,11 +62,13 @@ type TileProps = { dragon: Dragon; onPress: () => void; onLongPress: () => void 
 const a11yLabel = (d: Dragon) => `${labelOf(d)}, ${t.dragons.level(levelForXp(d.xp))}`;
 
 function BigTile({ dragon: d, onPress, onLongPress }: TileProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const type = t.custom.types[d.sessionType ?? 'anything'];
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel={a11yLabel(d)}>
-      <Tile background={kindOf(d.kind).tile} style={styles.big}>
+      <Tile background={colors[kindOf(d.kind).tile]} style={styles.big}>
         <View style={styles.bigText}>
           <T variant="headline" numberOfLines={2} adjustsFontSizeToFit>
             {labelOf(d)}
@@ -75,7 +78,7 @@ function BigTile({ dragon: d, onPress, onLongPress }: TileProps) {
             {t.dragons.rowMeta(type, d.defaultMinutes)}
           </T>
           <View style={styles.flex} />
-          <ProgressBar fraction={levelProgress(d.xp).fraction} height={14} track={colors.white} />
+          <ProgressBar fraction={levelProgress(d.xp).fraction} height={14} track={colors.surface} />
         </View>
         <View style={styles.bigArt}>
           <Sprite sprite={lookSprite(d)} scale={20} maxWidth={(width - 40) * 0.56} maxHeight={208} />
@@ -86,9 +89,11 @@ function BigTile({ dragon: d, onPress, onLongPress }: TileProps) {
 }
 
 function SmallTile({ dragon: d, onPress, onLongPress }: TileProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} accessibilityRole="button" accessibilityLabel={a11yLabel(d)} style={styles.cell}>
-      <Tile background={kindOf(d.kind).tile} style={styles.small}>
+      <Tile background={colors[kindOf(d.kind).tile]} style={styles.small}>
         <T variant="heading" numberOfLines={1} adjustsFontSizeToFit>
           {labelOf(d)}
         </T>
@@ -96,13 +101,13 @@ function SmallTile({ dragon: d, onPress, onLongPress }: TileProps) {
         <View style={styles.smallArt}>
           <Sprite sprite={lookSprite(d)} scale={20} maxWidth={132} maxHeight={116} />
         </View>
-        <ProgressBar fraction={levelProgress(d.xp).fraction} height={10} track={colors.white} />
+        <ProgressBar fraction={levelProgress(d.xp).fraction} height={10} track={colors.surface} />
       </Tile>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   ink: { color: colors.ink },
   title: { marginHorizontal: 4, marginBottom: 6 },
@@ -114,4 +119,4 @@ const styles = StyleSheet.create({
   cell: { width: '48%', flexGrow: 1, maxWidth: '50%' },
   small: { height: 226, padding: 18, gap: 0 },
   smallArt: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 6 },
-});
+}));

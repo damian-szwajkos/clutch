@@ -1,0 +1,84 @@
+import { useIsFocused } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import type { MoveSheet } from '@/content/moves.generated';
+import { nextMove, startIdle, type Move } from '@/domain/idle';
+
+type Props = {
+  still: ImageSourcePropType;
+  moves: Record<Move, MoveSheet>;
+  /** Size of the still picture on the screen. Wings and fire may reach outside it. */
+  width: number;
+  height: number;
+};
+
+const ORDER: readonly Move[] = ['idle', 'wings', 'fire'];
+
+/**
+ * A living dragon. Every move starts and ends in the pose of the still
+ * picture, so they follow each other without a jump. The still shows until the
+ * first sheet is ready.
+ */
+export function Moves({ still, moves, width, height }: Props) {
+  const focused = useIsFocused();
+  const [now, setNow] = useState<{ move: Move; frame: number }>({ move: 'idle', frame: 0 });
+  const [ready, setReady] = useState<readonly Move[]>([]);
+  const readyRef = useRef(ready);
+  const state = useRef(startIdle(Math.random()));
+  const frame = useRef(0);
+
+  const playing = focused && ready.includes('idle');
+  const { move } = now;
+  const { frames, ms } = moves[move];
+
+  // One timer per move, because each has its own speed.
+  useEffect(() => {
+    if (!playing) return;
+    const id = setInterval(() => {
+      frame.current += 1;
+      if (frame.current >= frames) {
+        const next = nextMove(state.current, Math.random);
+        // Not loaded yet: breathe once more.
+        if (readyRef.current.includes(next.move)) state.current = next;
+        frame.current = 0;
+      }
+      setNow({ move: state.current.move, frame: frame.current });
+    }, ms / frames);
+    return () => clearInterval(id);
+  }, [playing, move, frames, ms]);
+
+  const loaded = (m: Move) => {
+    if (readyRef.current.includes(m)) return;
+    readyRef.current = [...readyRef.current, m];
+    setReady(readyRef.current);
+  };
+
+  return (
+    <View style={{ width, height }}>
+      {ready.includes('idle') ? null : <Image source={still} style={{ width, height }} resizeMode="stretch" fadeDuration={0} />}
+      {ORDER.map((m) => {
+        // The big moves load after the first one shows.
+        if (m !== 'idle' && !ready.includes('idle')) return null;
+        const s = moves[m];
+        const w = s.w * width;
+        const h = s.h * height;
+        const at = m === move ? now.frame : 0;
+        return (
+          <View key={m} style={[styles.window, { left: s.x * width, top: s.y * height, width: w, height: h, opacity: m === move && ready.includes(m) ? 1 : 0 }]}>
+            <Image
+              source={s.source}
+              onLoad={() => loaded(m)}
+              resizeMode="stretch"
+              fadeDuration={0}
+              style={{ width: w * s.cols, height: h * s.rows, transform: [{ translateX: -(at % s.cols) * w }, { translateY: -Math.floor(at / s.cols) * h }] }}
+            />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  window: { position: 'absolute', overflow: 'hidden' },
+});

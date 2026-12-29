@@ -240,6 +240,8 @@ export const t = {
   settings: {
     title: 'Settings',
     exportEmpty: 'No sessions yet.',
+    look: 'Look',
+    themes: { light: { label: 'Light', detail: 'Day in the nest' }, dark: { label: 'Dark', detail: 'Night in the nest' } },
     rows: {
       apps: { title: 'Apps to block', body: 'What stays shut while you focus.' },
       setup: { title: 'Setup', body: 'The permissions Clutch needs.' },

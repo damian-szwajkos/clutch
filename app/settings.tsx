@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
+import { Pressable, Share, View } from 'react-native';
 import { t } from '@/content/texts';
 import { allSessions } from '@/db/repo';
 import { DEFAULT_BLOCK_LIST_ID } from '@/db/schema';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors } from '@/theme';
+import { THEMES } from '@/theme';
+import { Choice } from '@/ui/Choice';
+import { makeStyles, useColors, useTheme } from '@/ui/theme';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
 import { T } from '@/ui/Text';
@@ -35,11 +37,29 @@ async function exportSessions(say: (s: string) => void) {
 
 /** Everything that isn't about one dragon. Opens from the gear on the nest. */
 export default function Settings() {
+  const colors = useColors();
   const { say } = useClutch();
+  const { theme, setTheme } = useTheme();
+  const styles = useStyles();
   const rows = t.settings.rows;
   return (
     <Screen scroll>
       <Header title={t.settings.title} />
+      <Tile accessibilityRole="radiogroup">
+        <T variant="heading">{t.settings.look}</T>
+        <View style={styles.themes}>
+          {THEMES.map((name) => (
+            <Choice
+              key={name}
+              style={[styles.text, theme !== name && styles.choice]}
+              label={t.settings.themes[name].label}
+              detail={t.settings.themes[name].detail}
+              selected={theme === name}
+              onPress={() => setTheme(name)}
+            />
+          ))}
+        </View>
+      </Tile>
       <Row {...rows.apps} onPress={() => router.push({ pathname: '/block-list', params: { listId: DEFAULT_BLOCK_LIST_ID } })} />
       <Row {...rows.setup} onPress={() => router.push('/setup')} />
       <Row {...rows.backup} onPress={() => router.push('/backup')} />
@@ -52,6 +72,7 @@ export default function Settings() {
 type RowProps = { title: string; body: string; background?: string; onPress: () => void };
 
 function Row({ title, body, background, onPress }: RowProps) {
+  const styles = useStyles();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={title} accessibilityHint={body} style={({ pressed }) => pressed && styles.pressed}>
       <Tile background={background} style={styles.row}>
@@ -67,9 +88,11 @@ function Row({ title, body, background, onPress }: RowProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16 },
+  themes: { flexDirection: 'row', gap: 10 },
+  choice: { backgroundColor: colors.surface },
   text: { flex: 1, gap: 2 },
   ink: { color: colors.ink },
   pressed: { opacity: 0.8 },
-});
+}));

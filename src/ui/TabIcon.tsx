@@ -1,6 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { colors } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 
 const PATHS = {
   nest: ['M12 3c-3.6 0-6 5-6 9a6 6 0 0 0 12 0c0-4-2.4-9-6-9z', 'M3 20h18'],
@@ -14,18 +14,20 @@ export type TabIconName = keyof typeof PATHS;
 
 /** The open tab has a dark pill behind its icon. */
 export function TabIcon({ name, focused }: { name: TabIconName; focused: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={[styles.pill, focused && styles.focused]}>
       <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
         {PATHS[name].map((d) => (
-          <Path key={d} d={d} stroke={focused ? colors.white : colors.muted} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+          <Path key={d} d={d} stroke={focused ? colors.surface : colors.muted} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
         ))}
       </Svg>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   pill: { width: 60, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   focused: { backgroundColor: colors.ink },
-});
+}));

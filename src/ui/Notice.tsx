@@ -2,12 +2,13 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors } from '@/theme';
+import { useColors } from '@/ui/theme';
 import { T } from './Text';
 import { Tile } from './Tile';
 
 /** Short messages: a busy dragon, a tag Clutch doesn't know, a hint. */
 export function NoticeBanner() {
+  const colors = useColors();
   const { notice, clearNotice } = useClutch();
   const insets = useSafeAreaInsets();
   useEffect(() => {

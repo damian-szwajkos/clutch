@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { labelOf, lookSprite } from '@/content/dragons';
 import { fmtMinutes, t } from '@/content/texts';
 import { statSessions } from '@/db/repo';
@@ -8,7 +8,8 @@ import { isHatched } from '@/domain/rules';
 import { OUTCOMES } from '@/domain/outcome';
 import { dayToDate, localDay, minutesByDragon, totals, weekMinutes, weekStart, type StatSession } from '@/domain/stats';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Bars } from '@/ui/Bars';
 import { Choice } from '@/ui/Choice';
 import { ProgressBar } from '@/ui/Progress';
@@ -23,6 +24,8 @@ const WEEK = 7;
 
 /** Focus in numbers, from the sessions on this phone. Works without internet. */
 export default function Stats() {
+  const colors = useColors();
+  const styles = useStyles();
   const { dragons } = useClutch();
   const [all, setAll] = useState<StatSession[] | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -77,7 +80,7 @@ export default function Stats() {
         </Card>
       ) : (
         <>
-          <Tile background={colors.teal} style={styles.week}>
+          <Tile background={colors.tealTile} style={styles.week}>
             <View style={styles.weekRow}>
               <View style={styles.flex}>
                 <T variant="label" style={styles.white}>
@@ -173,6 +176,7 @@ export default function Stats() {
 
 /** Round button on the dark week tile. */
 function Arrow({ sign, label, disabled, onPress }: { sign: string; label: string; disabled: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable
       onPress={onPress}
@@ -202,6 +206,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Line({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.line} accessible>
       <T style={styles.flex}>{label}</T>
@@ -210,7 +215,7 @@ function Line({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   white: { color: colors.white },
   title: { marginHorizontal: 4, marginBottom: 6 },
@@ -218,7 +223,7 @@ const styles = StyleSheet.create({
   filterRow: { gap: space.s, paddingHorizontal: 20 },
   week: { gap: 14 },
   weekRow: { flexDirection: 'row', alignItems: 'center', gap: space.s },
-  arrow: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  arrow: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   arrowOff: { opacity: 0.35 },
   arrowPressed: { opacity: 0.8 },
   arrowSign: { fontSize: 26, lineHeight: 28 },
@@ -228,4 +233,4 @@ const styles = StyleSheet.create({
   dragon: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   dragonArt: { width: 36, alignItems: 'center' },
   dragonText: { flex: 1, gap: 4 },
-});
+}));

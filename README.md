@@ -180,6 +180,11 @@ Without a folder it uses `docs/assets/ludo/sprites`, the art made in Ludo.ai.
 `scripts/build-ludo-pack.py` makes that folder from the original Ludo.ai images.
 If the names or export scale differ, change `src/content/artPack.ts`
 (`EXPORT_SCALE`, `PIXEL_ART`, `spriteNames`, `SCENE`). A new kind is one entry in `src/content/dragons.ts`.
+
+The moving dragons (breathing, wings and tail, fire) are sheets of frames, also made in Ludo.ai.
+`python3 scripts/build-dragon-moves.py path/to/ludo/sheets` cuts them to `assets/moves/` and regenerates
+`src/content/moves.generated.ts`. How often each move plays is decided in `src/domain/idle.ts`.
+A dragon without all three moves breathes in code (Frost does).
 `npm test` fails if a kind is missing a sprite. App icons:
 `python3 scripts/make-icons.py path/to/icon.png path/to/sprite.png`.
 
@@ -264,6 +269,10 @@ Look and names, iPhone first, then Android:
    above the keyboard. Leave it empty: the dragon is called Ember (or Ember 2).
 3. Dragons → tap the dragon → change the name, then empty it: the default name is back.
 4. Open a blocked app during a session: the block screen is teal with an orange button.
+5. Watch a dragon in the nest for a minute: it breathes, moves its wings and tail, and breathes fire now
+   and then, without jumps. With Reduce Motion on in the phone's settings it stands still.
+6. Settings → Look → Dark: every screen turns dark and the nest shows night. Close and reopen Clutch:
+   it is still dark, without a white flash after the splash screen.
 
 Backup, iPhone first, then Android:
 

@@ -1,6 +1,6 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ClutchNative, { type NativePermissions } from 'clutch-native';
 import { kindOf, STAGE_NAMES, stageOf } from '@/content/dragons';
@@ -20,7 +20,8 @@ import {
 } from '@/domain/rules';
 import { localDay, weekMinutes, weekStart } from '@/domain/stats';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Button } from '@/ui/Button';
 import { DragonPicker } from '@/ui/DragonPicker';
 import { IconButton } from '@/ui/IconButton';
@@ -42,6 +43,8 @@ async function minutesThisWeek(now = Date.now()) {
 }
 
 export default function Nest() {
+  const colors = useColors();
+  const styles = useStyles();
   const { dragons, current, scan, begin, setCurrent } = useClutch();
   const insets = useSafeAreaInsets();
   const [perms, setPerms] = useState<NativePermissions | null>(null);
@@ -94,7 +97,7 @@ export default function Nest() {
         {!current ? <T>{ClutchNative.isFreeBuild() ? t.freeBuild.noDragons : t.nest.noDragonsBody}</T> : isEgg ? <EggPanel dragon={current} /> : <DragonPanel dragon={current} />}
         {current && !firstSession ? (
           <View style={styles.tiles}>
-            <Fact background={kindOf(current.kind).tile} label={isEgg ? t.nest.toHatch : t.nest.toNextLevel} minutes={isEgg ? minutesToNextStage(current.xp)! : minutesToNextLevel(current.xp)} />
+            <Fact background={colors[kindOf(current.kind).tile]} label={isEgg ? t.nest.toHatch : t.nest.toNextLevel} minutes={isEgg ? minutesToNextStage(current.xp)! : minutesToNextLevel(current.xp)} />
             <Fact background={current.kind === 'frost' ? colors.soft : colors.sky} label={t.nest.thisWeek} minutes={weekly} />
           </View>
         ) : null}
@@ -120,6 +123,7 @@ export default function Nest() {
 }
 
 function Title({ dragon }: { dragon: Dragon }) {
+  const styles = useStyles();
   const level = levelForXp(dragon.xp);
   const stage = stageOf(dragon);
   const isEgg = stage === 'egg';
@@ -136,6 +140,7 @@ function Title({ dragon }: { dragon: Dragon }) {
 }
 
 function Fact({ label, minutes, background }: { label: string; minutes: number | null; background: string }) {
+  const styles = useStyles();
   return (
     <Tile background={background} style={styles.fact} accessible>
       <T variant="small" style={styles.factLabel}>
@@ -147,6 +152,7 @@ function Fact({ label, minutes, background }: { label: string; minutes: number |
 }
 
 function EggPanel({ dragon }: { dragon: Dragon }) {
+  const styles = useStyles();
   const p = eggProgress(dragon.xp);
   const sessionsLeft = Math.max(1, Math.ceil((HATCH_XP - dragon.xp) / 250));
   const story = t.nest.eggStory(p.cracks, sessionsLeft);
@@ -168,6 +174,7 @@ function EggPanel({ dragon }: { dragon: Dragon }) {
 }
 
 function DragonPanel({ dragon }: { dragon: Dragon }) {
+  const styles = useStyles();
   const lp = levelProgress(dragon.xp);
   const next = nextStage(stageOf(dragon));
   return (
@@ -183,6 +190,7 @@ function DragonPanel({ dragon }: { dragon: Dragon }) {
 
 /** NFC off, no NFC, or tags not allowed to open Clutch: a short hint with a way to fix it. */
 function PermissionHint({ perms }: { perms: NativePermissions | null }) {
+  const styles = useStyles();
   if (!perms) return null;
   let text: string | null = null;
   let which: 'nfc' | 'tagLaunch' | null = null;
@@ -201,8 +209,8 @@ function PermissionHint({ perms }: { perms: NativePermissions | null }) {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.white },
+const useStyles = makeStyles((colors) => ({
+  fill: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: space.l, gap: space.s },
   headerText: { flex: 1 },
   subtitle: { fontSize: 17, lineHeight: 22 },
@@ -211,4 +219,4 @@ const styles = StyleSheet.create({
   fact: { flex: 1, borderRadius: 20, paddingHorizontal: space.m, paddingVertical: 11, gap: 1 },
   factLabel: { color: colors.ink },
   hint: { padding: space.m },
-});
+}));

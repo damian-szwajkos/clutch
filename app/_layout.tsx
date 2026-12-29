@@ -4,19 +4,26 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { TestSpeedRunner } from '@/session/TestSpeedRunner';
 import { ClutchProvider, useClutch } from '@/state/ClutchProvider';
-import { colors } from '@/theme';
+import { ThemeProvider, useTheme } from '@/ui/theme';
 import { NoticeBanner } from '@/ui/Notice';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function Shell() {
+  const { theme, colors, loadTheme } = useTheme();
   const { ready } = useClutch();
   const [fontsLoaded] = useFonts({ Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold, Gabarito_700Bold, Gabarito_800ExtraBold });
-  const show = ready && fontsLoaded;
+  const [themeLoaded, setThemeLoaded] = useState(false);
+  const show = ready && fontsLoaded && themeLoaded;
+
+  // The database is ready then, so the first screen already has the right colours.
+  useEffect(() => {
+    if (ready) loadTheme().finally(() => setThemeLoaded(true));
+  }, [ready, loadTheme]);
 
   useEffect(() => {
     if (show) SplashScreen.hideAsync().catch(() => {});
@@ -25,8 +32,8 @@ function Shell() {
   if (!show) return null;
   return (
     <>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.white }, animation: 'fade' }}>
+      <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.surface }, animation: 'fade' }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="start" options={{ gestureEnabled: false }} />
         <Stack.Screen name="focus" options={{ gestureEnabled: false }} />
@@ -49,9 +56,11 @@ function Shell() {
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
-      <ClutchProvider>
-        <Shell />
-      </ClutchProvider>
+      <ThemeProvider>
+        <ClutchProvider>
+          <Shell />
+        </ClutchProvider>
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }
