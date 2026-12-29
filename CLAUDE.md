@@ -109,6 +109,12 @@ to the iOS work below. Everything else in the brief still holds.
 - Eggs and Sootlings sit in the nest; from Scorchet up a dragon stands on the grass (decided by the
   owner, 29 December 2026). The rule is IN_NEST in src/content/artPack.ts.
 
+## Scan from anywhere (30 December 2026)
+- Asked by the owner: Scan sits in the middle of the bottom menu, beside the button on the nest. Pages over the
+  tabs show it in the same place: give their Screen the `scan` prop (src/ui/ScanTab.tsx). Left out on start,
+  focus (has its own), reward, hatch, evolve, and before setup is done.
+- Every scan button calls `scan` from useClutch, never Core NFC directly.
+
 ## Names (22 December 2026)
 - Naming a dragon is optional. An empty name becomes the default: the kind ("Ember"),
   numbered when taken ("Ember 2"). The rules are in src/domain/naming.ts.

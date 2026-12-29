@@ -97,7 +97,7 @@ export default function BackupScreen() {
   }, [apply, say]);
 
   return (
-    <Screen scroll>
+    <Screen scroll scan>
       <Header title={t.backup.title} />
       <T>{t.backup.intro}</T>
       <Tile>

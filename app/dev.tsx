@@ -135,7 +135,7 @@ export default function Dev() {
     ]);
 
   return (
-    <Screen scroll>
+    <Screen scroll scan>
       <Header title={t.dev.title} />
 
       <Section title={t.dev.add}>
