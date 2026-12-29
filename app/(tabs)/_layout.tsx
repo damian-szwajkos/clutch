@@ -5,6 +5,7 @@ import { t } from '@/content/texts';
 import { useClutch } from '@/state/ClutchProvider';
 import { fonts } from '@/theme';
 import { makeStyles, useColors } from '@/ui/theme';
+import { BAR_HEIGHT, ScanTab } from '@/ui/ScanTab';
 import { TabIcon, type TabIconName } from '@/ui/TabIcon';
 
 const icon = (name: TabIconName) =>
@@ -12,9 +13,7 @@ const icon = (name: TabIconName) =>
     return <TabIcon name={name} focused={focused} />;
   };
 
-const BAR_HEIGHT = 66;
-
-/** Nest, Dragons and Growth from the brief, and Stats, which the owner added. */
+/** Nest, Dragons and Growth from the brief, and Stats, which the owner added. Scan in the middle is a button, not a tab. */
 export default function TabsLayout() {
   const colors = useColors();
   const styles = useStyles();
@@ -36,6 +35,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: t.tabs.nest, tabBarIcon: icon('nest') }} />
       <Tabs.Screen name="dragons" options={{ title: t.tabs.dragons, tabBarIcon: icon('dragons') }} />
+      <Tabs.Screen name="scan" options={{ title: t.tabs.scan, tabBarButton: () => <ScanTab /> }} />
       <Tabs.Screen name="growth" options={{ title: t.tabs.growth, tabBarIcon: icon('growth') }} />
       <Tabs.Screen name="stats" options={{ title: t.tabs.stats, tabBarIcon: icon('stats') }} />
     </Tabs>

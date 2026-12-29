@@ -30,6 +30,7 @@ import { IconButton } from '@/ui/IconButton';
 import { PageDots } from '@/ui/PageDots';
 import { ProgressBar, Steps } from '@/ui/Progress';
 import { NestScene, skyTheme } from '@/ui/Scene';
+import { SCAN_OVERHANG } from '@/ui/ScanTab';
 import { Sheet } from '@/ui/Sheet';
 import { T } from '@/ui/Text';
 import { Tile } from '@/ui/Tile';
@@ -80,7 +81,7 @@ export default function Nest() {
   const anyEgg = isEgg || dragons.some((d) => stageOf(d) === 'egg');
 
   return (
-    <ScrollView style={styles.fill} contentContainerStyle={{ paddingBottom: space.m }} bounces={false}>
+    <ScrollView style={styles.fill} contentContainerStyle={{ paddingBottom: SCAN_OVERHANG }} bounces={false}>
       {/* The clock and battery lie on the sky, not on the theme. */}
       {focused ? <StatusBar style={skyTheme(at) === 'dark' ? 'light' : 'dark'} /> : null}
       <NestScene
