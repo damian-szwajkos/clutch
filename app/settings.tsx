@@ -43,7 +43,7 @@ export default function Settings() {
   const styles = useStyles();
   const rows = t.settings.rows;
   return (
-    <Screen scroll>
+    <Screen scroll scan>
       <Header title={t.settings.title} />
       <Tile accessibilityRole="radiogroup">
         <T variant="heading">{t.settings.look}</T>

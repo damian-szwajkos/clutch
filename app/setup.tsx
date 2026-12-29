@@ -19,7 +19,7 @@ type Step = { key: StepKey; done: boolean; act: () => void | Promise<void> };
 /** One step per permission, in plain words, with a check mark once it is granted. Then the apps to block. */
 export default function Setup() {
   const styles = useStyles();
-  const { completeSetup } = useClutch();
+  const { completeSetup, setupDone } = useClutch();
   const [perms, setPerms] = useState<NativePermissions | null>(null);
   const [appCount, setAppCount] = useState(0);
 
@@ -75,7 +75,7 @@ export default function Setup() {
   const allDone = steps.every((s) => s.done);
 
   return (
-    <Screen scroll>
+    <Screen scroll scan={setupDone}>
       <T variant="title" accessibilityRole="header">
         {t.setup.title}
       </T>

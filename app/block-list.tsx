@@ -5,6 +5,7 @@ import ClutchNative, { type LaunchableApp } from 'clutch-native';
 import { t } from '@/content/texts';
 import { blockListApps, setBlockListApps } from '@/db/repo';
 import { DEFAULT_BLOCK_LIST_ID } from '@/db/schema';
+import { useClutch } from '@/state/ClutchProvider';
 import { space } from '@/theme';
 import { makeStyles, useColors } from '@/ui/theme';
 import { Button } from '@/ui/Button';
@@ -22,10 +23,11 @@ export default function BlockList() {
 }
 
 function IosPicker({ listId }: { listId: string }) {
+  const { setupDone } = useClutch();
   const [count, setCount] = useState(() => ClutchNative.pickedCount(listId));
   if (ClutchNative.isFreeBuild()) {
     return (
-      <Screen scroll>
+      <Screen scroll scan={setupDone}>
         <T variant="title">{t.blockList.title}</T>
         <T>{t.freeBuild.noBlocking}</T>
         <Button variant="quiet" small label={t.common.done} onPress={() => router.back()} />
@@ -33,7 +35,7 @@ function IosPicker({ listId }: { listId: string }) {
     );
   }
   return (
-    <Screen scroll>
+    <Screen scroll scan={setupDone}>
       <T variant="title">{t.blockList.title}</T>
       <T>{t.blockList.iosBody}</T>
       <T variant="textBold">{t.blockList.iosCount(count)}</T>
@@ -46,6 +48,7 @@ function IosPicker({ listId }: { listId: string }) {
 function AndroidList({ listId }: { listId: string }) {
   const colors = useColors();
   const styles = useStyles();
+  const { setupDone } = useClutch();
   const [apps, setApps] = useState<LaunchableApp[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState('');
@@ -71,7 +74,7 @@ function AndroidList({ listId }: { listId: string }) {
   };
 
   return (
-    <Screen style={styles.pad}>
+    <Screen style={styles.pad} scan={setupDone}>
       <T variant="title">{t.blockList.title}</T>
       <Field value={query} onChangeText={setQuery} placeholder={t.blockList.search} accessibilityLabel={t.blockList.search} />
       <T variant="small">{t.blockList.never}</T>

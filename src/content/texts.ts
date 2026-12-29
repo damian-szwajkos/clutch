@@ -30,7 +30,7 @@ const onOff = (on: boolean) => (on ? 'on' : 'off');
 export const t = {
   appName: 'Clutch',
 
-  tabs: { nest: 'Nest', dragons: 'Dragons', growth: 'Growth', stats: 'Stats' },
+  tabs: { nest: 'Nest', dragons: 'Dragons', scan: 'Scan', growth: 'Growth', stats: 'Stats' },
 
   common: {
     save: 'Save',

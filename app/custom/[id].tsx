@@ -111,7 +111,7 @@ export default function Custom() {
     router.back();
   };
 
-  /** Keeps what was changed here, like Save. */
+  /** Keeps what was changed here, like Save. Scanning does the same, so the session uses it. */
   const showInNest = async () => {
     await store();
     await setCurrent(dragon.id);
@@ -119,7 +119,7 @@ export default function Custom() {
   };
 
   return (
-    <Screen scroll>
+    <Screen scroll scan={store}>
       <Pressable
         onPress={showInNest}
         accessibilityRole="button"
