@@ -88,14 +88,26 @@ to the iOS work below. Everything else in the brief still holds.
   made in Ludo.ai; the brief's pixel art is still in docs/assets/sprites)
 - Sprite names are decided in src/content/artPack.ts, kinds in
   src/content/dragons.ts. Screens never build sprite names.
+- Dragons move (29 December 2026): idle, wings and fire sheets from Ludo.ai, built by
+  scripts/build-dragon-moves.py. A new kind needs all three per stage and sex, and every move must
+  start and end in the pose of its still picture. Only one dragon per screen moves, to save memory.
+- Never swap a dragon's image view for another one: a new view is empty until its picture is decoded,
+  which flickers. The still picture stays mounted under the moving sheets (src/ui/Moves.tsx).
 
 ## Design (22 December 2026)
 - The owner chose the "Modern" concept: white, rounded colour tiles, Gabarito for
   titles, Figtree for text. It replaces the brief's pixel look. A "Retro" concept was
   dropped; never mix its yellow box, outlines or stripes in.
+- Light and dark theme (29 December 2026), picked in Settings. Screens take colours from useColors or
+  makeStyles in src/ui/theme.tsx, never from a fixed theme. Add a colour to both themes.
+- The scene behind the dragon follows the phone's clock in both themes (asked by the owner, 29 December
+  2026): morning from 5, day from 9, evening from 17, night from 21 (src/domain/daytime.ts). What lies on
+  the picture uses skyTheme, not the user's theme.
 - Colours, fonts and sizes come from src/theme.ts, parts from src/ui. The tile colour
   of a dragon kind is in src/content/dragons.ts.
 - Text on orange is ink, not white.
+- Eggs and Sootlings sit in the nest; from Scorchet up a dragon stands on the grass (decided by the
+  owner, 29 December 2026). The rule is IN_NEST in src/content/artPack.ts.
 
 ## Names (22 December 2026)
 - Naming a dragon is optional. An empty name becomes the default: the kind ("Ember"),

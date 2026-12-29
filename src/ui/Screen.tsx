@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
-import { colors } from '@/theme';
+import { useColors } from '@/ui/theme';
 
 type Props = PropsWithChildren<{
   background?: string;
@@ -10,9 +10,10 @@ type Props = PropsWithChildren<{
   style?: StyleProp<ViewStyle>;
 }>;
 
-export function Screen({ children, background = colors.white, scroll, edges = ['top', 'bottom'], style }: Props) {
+export function Screen({ children, background, scroll, edges = ['top', 'bottom'], style }: Props) {
+  const colors = useColors();
   return (
-    <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: background }]}>
+    <SafeAreaView edges={edges} style={[styles.fill, { backgroundColor: background ?? colors.surface }]}>
       {scroll ? (
         <ScrollView contentContainerStyle={[styles.pad, style]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           {children}

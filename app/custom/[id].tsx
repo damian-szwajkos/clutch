@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, StyleSheet, Switch, View } from 'react-native';
+import { Platform, Pressable, Switch, View } from 'react-native';
 import ClutchNative from 'clutch-native';
 import { defaultNameFor, dragonName, kindOf, labelOf, lookSprite, nameFromInput } from '@/content/dragons';
 import { t } from '@/content/texts';
@@ -11,7 +11,8 @@ import { NAME_MAX_LENGTH } from '@/domain/naming';
 import { levelForXp } from '@/domain/progress';
 import { SESSION_LENGTHS, SESSION_TYPES, type SessionType } from '@/domain/rules';
 import { shortcutLink, useClutch } from '@/state/ClutchProvider';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Button } from '@/ui/Button';
 import { Choice } from '@/ui/Choice';
 import { Field } from '@/ui/Field';
@@ -22,6 +23,8 @@ import { Tile } from '@/ui/Tile';
 
 /** Optional settings per dragon. Everything has a default, so this screen is never required. */
 export default function Custom() {
+  const colors = useColors();
+  const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { dragons, refresh, setCurrent, shortcutKey } = useClutch();
   const dragon = dragons.find((d) => d.id === id);
@@ -61,7 +64,7 @@ export default function Custom() {
     await refresh();
   };
 
-  const save = async () => {
+  const store = async () => {
     await updateDragon(dragon.id, {
       // An egg has no name yet; it is asked for when it hatches.
       name: hatchedName ? nameFromInput(name, dragon, dragons) : undefined,
@@ -69,20 +72,42 @@ export default function Custom() {
       defaultMinutes: minutes,
     });
     await refresh();
+  };
+
+  const save = async () => {
+    await store();
     router.back();
+  };
+
+  /** Keeps what was changed here, like Save. */
+  const showInNest = async () => {
+    await store();
+    await setCurrent(dragon.id);
+    router.navigate('/');
   };
 
   return (
     <Screen scroll>
-      <Tile background={kindOf(dragon.kind).tile} style={styles.head}>
-        <View style={styles.flex}>
-          <T variant="headline" numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header">
-            {labelOf(dragon)}
-          </T>
-          <T variant="label">{t.dragons.level(levelForXp(dragon.xp))}</T>
-        </View>
-        <Sprite sprite={lookSprite(dragon)} scale={20} maxWidth={140} maxHeight={120} />
-      </Tile>
+      <Pressable
+        onPress={showInNest}
+        accessibilityRole="button"
+        accessibilityLabel={`${labelOf(dragon)}, ${t.dragons.level(levelForXp(dragon.xp))}`}
+        accessibilityHint={t.custom.showInNest}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        <Tile background={colors[kindOf(dragon.kind).tile]} style={styles.head}>
+          <View style={styles.flex}>
+            <T variant="headline" numberOfLines={2} adjustsFontSizeToFit accessibilityRole="header">
+              {labelOf(dragon)}
+            </T>
+            <T variant="label">{t.dragons.level(levelForXp(dragon.xp))}</T>
+            <View style={styles.nestPill}>
+              <T variant="label">{t.custom.showInNest}</T>
+            </View>
+          </View>
+          <Sprite sprite={lookSprite(dragon)} scale={20} maxWidth={140} maxHeight={120} />
+        </Tile>
+      </Pressable>
 
       {hatchedName ? (
         <>
@@ -161,24 +186,17 @@ export default function Custom() {
         </Tile>
       ) : null}
 
-      <Button
-        small
-        variant="quiet"
-        label={t.custom.showInNest}
-        onPress={async () => {
-          await setCurrent(dragon.id);
-          router.navigate('/');
-        }}
-      />
       <Button label={t.common.save} onPress={save} />
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center' },
+  pressed: { opacity: 0.85 },
+  nestPill: { alignSelf: 'flex-start', marginTop: 12, minHeight: 36, borderRadius: 18, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: colors.surface },
   section: { marginTop: space.s },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.s },
-});
+}));

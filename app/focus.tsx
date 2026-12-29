@@ -1,7 +1,7 @@
 import { Redirect, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { BackHandler, Image, Modal, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Image, Modal, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ClutchNative, { type ActiveSession } from 'clutch-native';
 import { sprite, spriteNames } from '@/content/artPack';
@@ -12,7 +12,8 @@ import { canConfirmEnd, canPause, focusLeftMs, isPaused } from '@/domain/session
 import { nextTestSpeed } from '@/domain/devtools';
 import { setTestSpeed, useTestSpeed } from '@/session/dev';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, fonts, space } from '@/theme';
+import { fonts, space } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Button } from '@/ui/Button';
 import { Ring } from '@/ui/Progress';
 import { Sheet } from '@/ui/Sheet';
@@ -23,6 +24,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 /** A quiet night: a dark sky, one ring with the time and the dragon, nothing else. */
 export default function Focus() {
+  const colors = useColors();
+  const styles = useStyles();
   const { tap, dragons, dispatch, sync, scan } = useClutch();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -115,12 +118,12 @@ export default function Focus() {
       </View>
 
       <View style={styles.stage} onLayout={(e) => setStage(e.nativeEvent.layout.height)}>
-        {stage > 0 ? <Sprite sprite={lookSprite(dragon)} maxHeight={Math.min(226, stage)} maxWidth={width * 0.7} bob={!paused} /> : null}
+        {stage > 0 ? <Sprite sprite={lookSprite(dragon)} maxHeight={Math.min(226, stage)} maxWidth={width * 0.7} alive={!paused} /> : null}
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + space.s }]}>
         {Platform.OS === 'ios' ? (
-          <Button variant="light" label={ClutchNative.isFreeBuild() ? t.freeBuild.tap : paused ? t.focus.continueButton : t.focus.scanToStop} onPress={scan} />
+          <Button variant="onNight" label={ClutchNative.isFreeBuild() ? t.freeBuild.tap : paused ? t.focus.continueButton : t.focus.scanToStop} onPress={scan} />
         ) : paused ? null : (
           <T variant="textBold" style={[styles.white, styles.center]}>
             {t.focus.needToStop}
@@ -159,7 +162,7 @@ export default function Focus() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1, backgroundColor: colors.night },
   white: { color: colors.white },
   center: { textAlign: 'center' },
@@ -174,4 +177,4 @@ const styles = StyleSheet.create({
   scrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: 'flex-end' },
   dialog: { gap: 12 },
   dialogText: { color: colors.muted, marginBottom: 6 },
-});
+}));

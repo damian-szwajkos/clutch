@@ -5,7 +5,7 @@
 import { cracksForXp, levelForXp, stageForLevel, type Stage } from '@/domain/progress';
 import { isHatched, type Sex } from '@/domain/rules';
 import { chooseName, defaultDragonName } from '@/domain/naming';
-import { colors } from '@/theme';
+import type { TileColor } from '@/theme';
 import { sprite, spriteNames, type SpriteRef } from './artPack';
 import { t } from './texts';
 
@@ -14,22 +14,22 @@ export type DragonKind = {
   /** Also the name of a dragon the user didn't name. */
   name: string;
   /** Background of its tiles and of the screens that celebrate it. */
-  tile: string;
+  tile: TileColor;
   /** Can the developer screen write this kind to a sticker? */
   ships: boolean;
 };
 
 /** Ship Ember and Moss first. Frost is ready and only needs `ships: true`. */
 export const KINDS: readonly DragonKind[] = [
-  { id: 'ember', name: 'Ember', tile: colors.apricot, ships: true },
-  { id: 'moss', name: 'Moss', tile: colors.leaf, ships: true },
-  { id: 'frost', name: 'Frost', tile: colors.sky, ships: false },
+  { id: 'ember', name: 'Ember', tile: 'apricot', ships: true },
+  { id: 'moss', name: 'Moss', tile: 'leaf', ships: true },
+  { id: 'frost', name: 'Frost', tile: 'sky', ships: false },
 ];
 
 export const KIND_IDS = KINDS.map((k) => k.id);
 
 export function kindOf(id: string): DragonKind {
-  return KINDS.find((k) => k.id === id) ?? { id, name: id, tile: colors.soft, ships: false };
+  return KINDS.find((k) => k.id === id) ?? { id, name: id, tile: 'soft', ships: false };
 }
 
 type Named = { id: string; kind: string; name: string | null; xp: number };

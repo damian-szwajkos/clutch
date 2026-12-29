@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { colors } from '@/theme';
+import { useColors } from '@/ui/theme';
 
 const TEETH = 8;
 
@@ -25,14 +25,15 @@ const PATHS = { settings: GEAR, back: 'M15 5l-7 7 7 7' } as const;
 type Props = { icon: keyof typeof PATHS; label: string; onPress: () => void; background?: string };
 
 /** A round button with only an icon. `label` is what VoiceOver and TalkBack say. */
-export function IconButton({ icon, label, onPress, background = colors.white }: Props) {
+export function IconButton({ icon, label, onPress, background }: Props) {
+  const colors = useColors();
   return (
     <Pressable
       onPress={onPress}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.round, { backgroundColor: background }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.round, { backgroundColor: background ?? colors.surface }, pressed && styles.pressed]}
     >
       <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
         <Path d={PATHS[icon]} stroke={colors.ink} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />

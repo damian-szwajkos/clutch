@@ -1,6 +1,6 @@
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { colors } from '@/theme';
+import { useColors } from '@/ui/theme';
 
 /** x and radius in points for a 390 wide phone, y from the top of the art. */
 const DOTS: readonly [x: number, y: number, r: number, teal?: 1][] = [
@@ -17,6 +17,7 @@ const DOTS: readonly [x: number, y: number, r: number, teal?: 1][] = [
 
 /** Dots behind a dragon on the screens that celebrate. Decoration only. */
 export function Confetti() {
+  const colors = useColors();
   const { width, height } = useWindowDimensions();
   const s = width / 390;
   // On a low phone the lowest dots would sit behind the text.

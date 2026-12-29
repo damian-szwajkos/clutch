@@ -1,11 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Platform, StyleSheet, Switch, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Platform, Switch, View } from 'react-native';
 import ClutchNative, { type LaunchableApp } from 'clutch-native';
 import { t } from '@/content/texts';
 import { blockListApps, setBlockListApps } from '@/db/repo';
 import { DEFAULT_BLOCK_LIST_ID } from '@/db/schema';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Button } from '@/ui/Button';
 import { Field } from '@/ui/Field';
 import { Screen } from '@/ui/Screen';
@@ -43,6 +44,8 @@ function IosPicker({ listId }: { listId: string }) {
 }
 
 function AndroidList({ listId }: { listId: string }) {
+  const colors = useColors();
+  const styles = useStyles();
   const [apps, setApps] = useState<LaunchableApp[] | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [query, setQuery] = useState('');
@@ -102,10 +105,10 @@ function AndroidList({ listId }: { listId: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   pad: { padding: space.l, gap: space.s },
   flex: { flex: 1 },
   list: { flex: 1 },
   icon: { width: 40, height: 40, borderRadius: 10 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, gap: space.m, borderBottomWidth: 2, borderBottomColor: colors.soft },
-});
+}));

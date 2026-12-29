@@ -1,9 +1,10 @@
-import { Redirect, router, useFocusEffect } from 'expo-router';
+import { Redirect, router, useFocusEffect, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ClutchNative, { type NativePermissions } from 'clutch-native';
-import { kindOf, labelOf, lookSprite, STAGE_NAMES, stageOf } from '@/content/dragons';
+import { kindOf, STAGE_NAMES, stageOf } from '@/content/dragons';
 import { fmtMinutes, t } from '@/content/texts';
 import { statSessions, type Dragon } from '@/db/repo';
 import { cracksForXp, levelForXp } from '@/domain/progress';
@@ -19,12 +20,16 @@ import {
   STAGE_FROM_LEVEL,
 } from '@/domain/rules';
 import { localDay, weekMinutes, weekStart } from '@/domain/stats';
+import { useDaytime } from '@/session/useDaytime';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Button } from '@/ui/Button';
+import { DragonPicker } from '@/ui/DragonPicker';
 import { IconButton } from '@/ui/IconButton';
+import { PageDots } from '@/ui/PageDots';
 import { ProgressBar, Steps } from '@/ui/Progress';
-import { NestScene } from '@/ui/Scene';
+import { NestScene, skyTheme } from '@/ui/Scene';
 import { Sheet } from '@/ui/Sheet';
 import { T } from '@/ui/Text';
 import { Tile } from '@/ui/Tile';
@@ -40,10 +45,15 @@ async function minutesThisWeek(now = Date.now()) {
 }
 
 export default function Nest() {
-  const { dragons, current, scan, begin } = useClutch();
+  const colors = useColors();
+  const styles = useStyles();
+  const { dragons, current, scan, begin, setCurrent } = useClutch();
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const at = useDaytime();
   const [perms, setPerms] = useState<NativePermissions | null>(null);
 
+  const [picking, setPicking] = useState(false);
   const [weekly, setWeekly] = useState<number | null>(null);
 
   // `dragons` is loaded again after every session, so the week follows it.
@@ -63,17 +73,25 @@ export default function Nest() {
   const isEgg = !current || stageOf(current) === 'egg';
   // A brand-new egg shows "Start the first session" instead of the scan button.
   const firstSession = !!current && isEgg && current.xp === 0;
+  const index = Math.max(0, dragons.findIndex((d) => d.id === current?.id));
+  // With an egg among them the picture keeps the egg's height, so it doesn't jump during a swipe.
+  const anyEgg = isEgg || dragons.some((d) => stageOf(d) === 'egg');
 
   return (
     <ScrollView style={styles.fill} contentContainerStyle={{ paddingBottom: space.m }} bounces={false}>
+      {/* The clock and battery lie on the sky, not on the theme. */}
+      {focused ? <StatusBar style={skyTheme(at) === 'dark' ? 'light' : 'dark'} /> : null}
       <NestScene
-        subject={current ? lookSprite(current) : null}
-        stage={current ? stageOf(current) : 'egg'}
-        panel={isEgg ? EGG_PANEL : DRAGON_PANEL}
-        accessibilityLabel={current ? labelOf(current) : undefined}
+        at={at}
+        dragons={dragons}
+        index={index}
+        onIndexChange={(i) => void setCurrent(dragons[i].id)}
+        onHold={() => setPicking(true)}
+        panel={anyEgg ? EGG_PANEL : DRAGON_PANEL}
+        footer={dragons.length > 1 ? <PageDots count={dragons.length} index={index} onPress={() => setPicking(true)} /> : null}
         overlay={
-          <View style={[styles.header, { paddingTop: insets.top + space.s }]}>
-            <View style={styles.headerText}>
+          <View style={[styles.header, { paddingTop: insets.top + space.s }]} pointerEvents="box-none">
+            <View style={styles.headerText} pointerEvents="none">
               {current ? <Title dragon={current} /> : <T variant="title">{t.nest.noDragons}</T>}
             </View>
             <IconButton icon="settings" label={t.settings.title} onPress={() => router.push('/settings')} />
@@ -86,7 +104,7 @@ export default function Nest() {
         {!current ? <T>{ClutchNative.isFreeBuild() ? t.freeBuild.noDragons : t.nest.noDragonsBody}</T> : isEgg ? <EggPanel dragon={current} /> : <DragonPanel dragon={current} />}
         {current && !firstSession ? (
           <View style={styles.tiles}>
-            <Fact background={kindOf(current.kind).tile} label={isEgg ? t.nest.toHatch : t.nest.toNextLevel} minutes={isEgg ? minutesToNextStage(current.xp)! : minutesToNextLevel(current.xp)} />
+            <Fact background={colors[kindOf(current.kind).tile]} label={isEgg ? t.nest.toHatch : t.nest.toNextLevel} minutes={isEgg ? minutesToNextStage(current.xp)! : minutesToNextLevel(current.xp)} />
             <Fact background={current.kind === 'frost' ? colors.soft : colors.sky} label={t.nest.thisWeek} minutes={weekly} />
           </View>
         ) : null}
@@ -97,11 +115,22 @@ export default function Nest() {
           <Button label={!ClutchNative.isFreeBuild() ? t.tap.scanButton : current ? t.freeBuild.tap : t.freeBuild.openPanel} onPress={scan} accessibilityHint={ClutchNative.isFreeBuild() ? undefined : t.tap.hintBody} />
         )}
       </Sheet>
+      <DragonPicker
+        visible={picking}
+        dragons={dragons}
+        currentId={current?.id ?? null}
+        onPick={(id) => {
+          setPicking(false);
+          void setCurrent(id);
+        }}
+        onClose={() => setPicking(false)}
+      />
     </ScrollView>
   );
 }
 
 function Title({ dragon }: { dragon: Dragon }) {
+  const styles = useStyles();
   const level = levelForXp(dragon.xp);
   const stage = stageOf(dragon);
   const isEgg = stage === 'egg';
@@ -118,6 +147,7 @@ function Title({ dragon }: { dragon: Dragon }) {
 }
 
 function Fact({ label, minutes, background }: { label: string; minutes: number | null; background: string }) {
+  const styles = useStyles();
   return (
     <Tile background={background} style={styles.fact} accessible>
       <T variant="small" style={styles.factLabel}>
@@ -129,6 +159,7 @@ function Fact({ label, minutes, background }: { label: string; minutes: number |
 }
 
 function EggPanel({ dragon }: { dragon: Dragon }) {
+  const styles = useStyles();
   const p = eggProgress(dragon.xp);
   const sessionsLeft = Math.max(1, Math.ceil((HATCH_XP - dragon.xp) / 250));
   const story = t.nest.eggStory(p.cracks, sessionsLeft);
@@ -150,6 +181,7 @@ function EggPanel({ dragon }: { dragon: Dragon }) {
 }
 
 function DragonPanel({ dragon }: { dragon: Dragon }) {
+  const styles = useStyles();
   const lp = levelProgress(dragon.xp);
   const next = nextStage(stageOf(dragon));
   return (
@@ -165,6 +197,7 @@ function DragonPanel({ dragon }: { dragon: Dragon }) {
 
 /** NFC off, no NFC, or tags not allowed to open Clutch: a short hint with a way to fix it. */
 function PermissionHint({ perms }: { perms: NativePermissions | null }) {
+  const styles = useStyles();
   if (!perms) return null;
   let text: string | null = null;
   let which: 'nfc' | 'tagLaunch' | null = null;
@@ -183,8 +216,8 @@ function PermissionHint({ perms }: { perms: NativePermissions | null }) {
   );
 }
 
-const styles = StyleSheet.create({
-  fill: { flex: 1, backgroundColor: colors.white },
+const useStyles = makeStyles((colors) => ({
+  fill: { flex: 1, backgroundColor: colors.surface },
   header: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: space.l, gap: space.s },
   headerText: { flex: 1 },
   subtitle: { fontSize: 17, lineHeight: 22 },
@@ -193,4 +226,4 @@ const styles = StyleSheet.create({
   fact: { flex: 1, borderRadius: 20, paddingHorizontal: space.m, paddingVertical: 11, gap: 1 },
   factLabel: { color: colors.ink },
   hint: { padding: space.m },
-});
+}));

@@ -1,21 +1,23 @@
 import * as Crypto from 'expo-crypto';
 import { Redirect, router } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import ClutchNative, { type NativePermissions, type Outcome } from 'clutch-native';
 import { sprite, spriteNames } from '@/content/artPack';
 import { KINDS, kindOf, STAGE_NAMES, stageOf } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { resetDatabase } from '@/db/client';
 import { getSetting, setSetting, unsentChanges, type Dragon } from '@/db/repo';
+import { DAYTIMES } from '@/domain/daytime';
 import { TEST_SPEEDS, type TestSpeed } from '@/domain/devtools';
 import { encodeEggPayload, newEggId } from '@/domain/egg';
 import { levelForXp, XP_PER_MINUTE } from '@/domain/progress';
 import { HATCH_XP, STAGE_ORDER } from '@/domain/rules';
 import { writeEgg } from '@/nfc/eggTag';
-import { devAddEgg, devAddHistory, devAddMinutes, devAddSamples, devJumpToStage, setTestSpeed, useTestSpeed } from '@/session/dev';
+import { devAddEgg, devAddHistory, devAddMinutes, devAddSamples, devJumpToStage, setTestDaytime, setTestSpeed, useTestDaytime, useTestSpeed } from '@/session/dev';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Button } from '@/ui/Button';
 import { Header } from '@/ui/Header';
 import { Screen } from '@/ui/Screen';
@@ -38,8 +40,11 @@ const nameOf = (d: Dragon) => d.name ?? `${kindOf(d.kind).name} ${d.eggId.slice(
 
 /** Test panel, developer builds only: change time, XP, eggs and data by hand. */
 export default function Dev() {
+  const colors = useColors();
+  const styles = useStyles();
   const { dragons, current, tap, begin, setCurrent, handlePayload, refresh, showRewards, sync, say } = useClutch();
   const speed = useTestSpeed();
+  const daytime = useTestDaytime();
   const [log, setLog] = useState(() => ClutchNative.hello());
   const [forced, setForced] = useState<string | null>(null);
   const [perms, setPerms] = useState<NativePermissions | null>(null);
@@ -142,7 +147,7 @@ export default function Dev() {
               accessibilityRole="radio"
               accessibilityState={{ checked: kind === k.id }}
               accessibilityLabel={k.name}
-              style={[styles.kind, { backgroundColor: k.tile }, kind === k.id && styles.kindOn]}
+              style={[styles.kind, { backgroundColor: colors[k.tile] }, kind === k.id && styles.kindOn]}
             >
               <Sprite sprite={sprite(spriteNames.egg(k.id, 0))} maxHeight={72} maxWidth={72} />
               <T variant="label">{k.name}</T>
@@ -260,6 +265,14 @@ export default function Dev() {
             }}
           />
         ) : null}
+      </Section>
+
+      <Section title={t.dev.daytime}>
+        <View style={styles.wrap}>
+          {[null, ...DAYTIMES].map((at) => (
+            <Button key={at} small variant={daytime === at ? 'primary' : 'light'} label={at ? t.dev.daytimes[at] : t.dev.byClock} onPress={() => setTestDaytime(at)} />
+          ))}
+        </View>
       </Section>
 
       <Section title={t.dev.dragon}>
@@ -390,6 +403,7 @@ export default function Dev() {
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <Tile style={styles.box}>
       <T variant="heading" accessibilityRole="header">
@@ -400,11 +414,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   box: { gap: space.s },
   row: { flexDirection: 'row', gap: space.s },
   kind: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 10, borderRadius: 20, borderWidth: 3, borderColor: 'transparent' },
   kindOn: { borderColor: colors.ink },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
   flex: { flex: 1, paddingHorizontal: 8 },
-});
+}));

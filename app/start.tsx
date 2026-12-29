@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ClutchNative from 'clutch-native';
 import { dragonName, kindOf, lookSprite, stageOf, whoOf } from '@/content/dragons';
@@ -10,7 +10,8 @@ import { DEFAULT_BLOCK_LIST_ID } from '@/db/schema';
 import { COUNTDOWN_SECONDS, SESSION_LENGTHS } from '@/domain/rules';
 import { countdownRemainingMs } from '@/domain/session';
 import { useClutch } from '@/state/ClutchProvider';
-import { colors, space } from '@/theme';
+import { space } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 import { Button } from '@/ui/Button';
 import { Choice } from '@/ui/Choice';
 import { Ring } from '@/ui/Progress';
@@ -22,6 +23,8 @@ import { T } from '@/ui/Text';
 const SHEET = 500;
 
 export default function Start() {
+  const colors = useColors();
+  const styles = useStyles();
   const { tap, dragons, dispatch } = useClutch();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -52,9 +55,9 @@ export default function Start() {
   const art = Math.max(110, Math.min(270, height - SHEET - insets.top - insets.bottom));
 
   return (
-    <View style={[styles.fill, { backgroundColor: kindOf(dragon.kind).tile }]}>
+    <View style={[styles.fill, { backgroundColor: colors[kindOf(dragon.kind).tile] }]}>
       <View style={styles.top}>
-        <Sprite sprite={lookSprite(dragon)} maxHeight={art} maxWidth={width * 0.68} bob={stageOf(dragon) !== 'egg'} style={styles.dragon} />
+        <Sprite sprite={lookSprite(dragon)} maxHeight={art} maxWidth={width * 0.68} alive={stageOf(dragon) !== 'egg'} style={styles.dragon} />
         <Ring size={92} stroke={8} fraction={remaining / (COUNTDOWN_SECONDS * 1000)} track={colors.apricotLight} style={[styles.count, { top: insets.top + space.s }]}>
           <T variant="title" accessibilityLabel={t.start.startsIn(seconds)} accessibilityLiveRegion="polite">
             {seconds}
@@ -98,6 +101,7 @@ export default function Start() {
 }
 
 function Row({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row} accessible>
       <T variant="textBold">{label}</T>
@@ -108,12 +112,12 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   fill: { flex: 1 },
   flex: { flex: 1 },
   top: { flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end', paddingRight: space.m, paddingBottom: 26 },
   dragon: { marginRight: space.s },
-  count: { position: 'absolute', left: space.l, backgroundColor: colors.white, borderRadius: 46 },
+  count: { position: 'absolute', left: space.l, backgroundColor: colors.surface, borderRadius: 46 },
   sheet: { gap: 18, marginTop: 0 },
   lengths: { flexDirection: 'row', gap: space.s },
   rows: { gap: 10 },
@@ -121,4 +125,4 @@ const styles = StyleSheet.create({
   value: { flexShrink: 1, color: colors.muted },
   line: { height: 2, backgroundColor: colors.soft },
   cancel: { marginTop: 6 },
-});
+}));

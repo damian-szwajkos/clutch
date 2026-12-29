@@ -1,21 +1,23 @@
 import { Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, fonts } from '@/theme';
+import { fonts, type Colors } from '@/theme';
+import { useColors } from '@/ui/theme';
 
 /**
- * primary: the one main action. dark: main action on a colour. light: main
- * action on the night sky, or secondary on a tile. quiet: secondary on white.
- * night: secondary on the night sky. plain: text only.
+ * primary: the one main action. dark: main action on a colour. light: secondary on
+ * a tile. quiet: secondary on the page. onNight and night: main and secondary
+ * action on the night sky. plain: text only.
  */
-type Variant = 'primary' | 'dark' | 'light' | 'quiet' | 'night' | 'plain';
+type Variant = 'primary' | 'dark' | 'light' | 'quiet' | 'night' | 'onNight' | 'plain';
 
-const PALETTE: Record<Variant, { face: string; text: string }> = {
-  primary: { face: colors.orange, text: colors.ink },
-  dark: { face: colors.ink, text: colors.white },
-  light: { face: colors.white, text: colors.ink },
+const palette = (colors: Colors): Record<Variant, { face: string; text: string }> => ({
+  primary: { face: colors.orange, text: colors.onAccent },
+  dark: { face: colors.ink, text: colors.surface },
+  light: { face: colors.surface, text: colors.ink },
   quiet: { face: colors.soft, text: colors.ink },
   night: { face: colors.nightSoft, text: colors.white },
+  onNight: { face: colors.white, text: colors.onAccent },
   plain: { face: 'transparent', text: colors.ink },
-};
+});
 
 type Props = {
   label: string;
@@ -34,7 +36,8 @@ type Props = {
 
 /** A pill, 60 high (44 when small). It shrinks a little while pressed. */
 export function Button({ label, onPress, disabled, variant = 'primary', style, small, selected, accessibilityHint, accessibilityLabel }: Props) {
-  const p = disabled ? { face: colors.track, text: colors.muted } : PALETTE[variant];
+  const colors = useColors();
+  const p = disabled ? { face: colors.track, text: colors.muted } : palette(colors)[variant];
   return (
     <Pressable
       onPress={onPress}

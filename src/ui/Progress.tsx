@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { colors } from '@/theme';
+import { makeStyles, useColors } from '@/ui/theme';
 
 type StepsProps = { count: number; filled: number; accessibilityLabel?: string };
 
 /** A bar in separate parts, for the egg's four steps to hatching. */
 export function Steps({ count, filled, accessibilityLabel }: StepsProps) {
+  const styles = useStyles();
   return (
     <View
       style={styles.steps}
@@ -25,16 +26,17 @@ export function Steps({ count, filled, accessibilityLabel }: StepsProps) {
 type BarProps = { fraction: number; height?: number; fill?: string; track?: string; style?: StyleProp<ViewStyle> };
 
 /** A round bar, for XP inside a level. */
-export function ProgressBar({ fraction, height = 18, fill = colors.teal, track = colors.track, style }: BarProps) {
+export function ProgressBar({ fraction, height = 18, fill, track, style }: BarProps) {
+  const colors = useColors();
   const pct = Math.max(0, Math.min(1, fraction)) * 100;
   return (
     <View
-      style={[{ height, borderRadius: height / 2, backgroundColor: track, overflow: 'hidden' }, style]}
+      style={[{ height, borderRadius: height / 2, backgroundColor: track ?? colors.track, overflow: 'hidden' }, style]}
       accessible
       accessibilityRole="progressbar"
       accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}
     >
-      {pct > 0 ? <View style={{ width: `${pct}%`, minWidth: height, height, borderRadius: height / 2, backgroundColor: fill }} /> : null}
+      {pct > 0 ? <View style={{ width: `${pct}%`, minWidth: height, height, borderRadius: height / 2, backgroundColor: fill ?? colors.teal }} /> : null}
     </View>
   );
 }
@@ -51,6 +53,8 @@ type RingProps = {
 
 /** A ring around its children, for the timer and the countdown. */
 export function Ring({ size, stroke, fraction, track, children, style }: RingProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const r = (size - stroke) / 2;
   const length = 2 * Math.PI * r;
   const f = Math.max(0, Math.min(1, fraction));
@@ -76,10 +80,10 @@ export function Ring({ size, stroke, fraction, track, children, style }: RingPro
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   steps: { flexDirection: 'row', gap: 6 },
   step: { flex: 1, height: 18, borderRadius: 9, backgroundColor: colors.track },
   stepDone: { backgroundColor: colors.teal },
   ring: { alignItems: 'center', justifyContent: 'center' },
   ringArt: { position: 'absolute', top: 0, left: 0, transform: [{ rotate: '-90deg' }] },
-});
+}));
