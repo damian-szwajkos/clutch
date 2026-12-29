@@ -5,7 +5,7 @@ import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import ClutchNative, { type NativePermissions } from 'clutch-native';
 import { kindOf, STAGE_NAMES, stageOf } from '@/content/dragons';
-import { fmtMinutes, t } from '@/content/texts';
+import { fmtMinutes, focusTypeName, t } from '@/content/texts';
 import { statSessions, type Dragon } from '@/db/repo';
 import { cracksForXp, levelForXp } from '@/domain/progress';
 import {
@@ -73,6 +73,8 @@ export default function Nest() {
   const isEgg = !current || stageOf(current) === 'egg';
   // A brand-new egg shows "Start the first session" instead of the scan button.
   const firstSession = !!current && isEgg && current.xp === 0;
+  // What a tap on this dragon's egg starts.
+  const focus = current ? t.dragons.rowMeta(focusTypeName(current.sessionType), current.defaultMinutes) : undefined;
   const index = Math.max(0, dragons.findIndex((d) => d.id === current?.id));
   // With an egg among them the picture keeps the egg's height, so it doesn't jump during a swipe.
   const anyEgg = isEgg || dragons.some((d) => stageOf(d) === 'egg');
@@ -110,9 +112,9 @@ export default function Nest() {
         ) : null}
         {Platform.OS === 'android' && current && !firstSession ? <T variant="small">{t.nest.tapToStart}</T> : null}
         {firstSession ? (
-          <Button label={t.nest.startFirst} onPress={() => begin(current.id)} />
+          <Button label={t.nest.startFirst} detail={focus} onPress={() => begin(current.id)} />
         ) : (
-          <Button label={!ClutchNative.isFreeBuild() ? t.tap.scanButton : current ? t.freeBuild.tap : t.freeBuild.openPanel} onPress={scan} accessibilityHint={ClutchNative.isFreeBuild() ? undefined : t.tap.hintBody} />
+          <Button label={!ClutchNative.isFreeBuild() ? t.tap.scanButton : current ? t.freeBuild.tap : t.freeBuild.openPanel} detail={focus} onPress={scan} accessibilityHint={ClutchNative.isFreeBuild() ? undefined : t.tap.hintBody} />
         )}
       </Sheet>
       <DragonPicker

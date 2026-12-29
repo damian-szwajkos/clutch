@@ -228,6 +228,8 @@ export const t = {
   dragons: {
     title: 'Your dragons',
     rowMeta: (type: string, minutes: number) => `${type}, ${minutes} min`,
+    /** The end of rowMeta, when the type stands apart. */
+    metaTime: (minutes: number) => `, ${minutes} min`,
     level: (n: number) => `Level ${n}`,
     unnamedEgg: (kind: string) => `${kind} egg`,
     help: ios

@@ -59,7 +59,7 @@ export default function Dragons() {
 
 type TileProps = { dragon: Dragon; onPress: () => void; onLongPress: () => void };
 
-const a11yLabel = (d: Dragon) => `${labelOf(d)}, ${t.dragons.level(levelForXp(d.xp))}`;
+const a11yLabel = (d: Dragon) => `${labelOf(d)}, ${t.dragons.level(levelForXp(d.xp))}, ${t.dragons.rowMeta(focusTypeName(d.sessionType), d.defaultMinutes)}`;
 
 function BigTile({ dragon: d, onPress, onLongPress }: TileProps) {
   const colors = useColors();
@@ -98,6 +98,15 @@ function SmallTile({ dragon: d, onPress, onLongPress }: TileProps) {
           {labelOf(d)}
         </T>
         <T variant="label">{t.dragons.level(levelForXp(d.xp))}</T>
+        {/* A long focus type of the user's own is cut short, never the time. */}
+        <View style={styles.meta}>
+          <T variant="small" numberOfLines={1} style={styles.metaType}>
+            {focusTypeName(d.sessionType)}
+          </T>
+          <T variant="small" style={styles.ink}>
+            {t.dragons.metaTime(d.defaultMinutes)}
+          </T>
+        </View>
         <View style={styles.smallArt}>
           <Sprite sprite={lookSprite(d)} scale={20} maxWidth={132} maxHeight={116} />
         </View>
@@ -117,6 +126,8 @@ const useStyles = makeStyles((colors) => ({
   bigArt: { alignItems: 'center', justifyContent: 'flex-end' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   cell: { width: '48%', flexGrow: 1, maxWidth: '50%' },
-  small: { height: 226, padding: 18, gap: 0 },
-  smallArt: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 6 },
+  small: { minHeight: 246, flexGrow: 1, padding: 18, gap: 0 },
+  meta: { flexDirection: 'row' },
+  metaType: { color: colors.ink, flexShrink: 1 },
+  smallArt: { flexGrow: 1, paddingTop: 6, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 6 },
 }));

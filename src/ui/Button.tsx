@@ -21,6 +21,8 @@ const palette = (colors: Colors): Record<Variant, { face: string; text: string }
 
 type Props = {
   label: string;
+  /** A smaller second line. */
+  detail?: string;
   onPress?: () => void;
   disabled?: boolean;
   variant?: Variant;
@@ -35,7 +37,7 @@ type Props = {
 };
 
 /** A pill, 60 high (44 when small). It shrinks a little while pressed. */
-export function Button({ label, onPress, disabled, variant = 'primary', style, small, selected, accessibilityHint, accessibilityLabel }: Props) {
+export function Button({ label, detail, onPress, disabled, variant = 'primary', style, small, selected, accessibilityHint, accessibilityLabel }: Props) {
   const colors = useColors();
   const p = disabled ? { face: colors.track, text: colors.muted } : palette(colors)[variant];
   return (
@@ -43,7 +45,7 @@ export function Button({ label, onPress, disabled, variant = 'primary', style, s
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={accessibilityLabel ?? (detail ? `${label}, ${detail}` : label)}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!disabled, selected }}
       style={({ pressed }) => [
@@ -57,15 +59,21 @@ export function Button({ label, onPress, disabled, variant = 'primary', style, s
       <Text style={[styles.label, small && styles.smallLabel, { color: p.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.4}>
         {label}
       </Text>
+      {detail ? (
+        <Text style={[styles.detail, { color: p.text }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxFontSizeMultiplier={1.4}>
+          {detail}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   pill: { alignItems: 'center', justifyContent: 'center' },
-  big: { minHeight: 60, borderRadius: 30, paddingHorizontal: 24 },
+  big: { minHeight: 60, borderRadius: 30, paddingHorizontal: 24, paddingVertical: 6 },
   small: { minHeight: 44, borderRadius: 22, paddingHorizontal: 18 },
   pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
   label: { fontFamily: fonts.heading, fontSize: 21, lineHeight: 26, textAlign: 'center' },
+  detail: { fontFamily: fonts.bodySemi, fontSize: 15, lineHeight: 19, textAlign: 'center' },
   smallLabel: { fontSize: 17, lineHeight: 22 },
 });
