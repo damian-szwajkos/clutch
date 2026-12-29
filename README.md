@@ -273,6 +273,8 @@ Look and names, iPhone first, then Android:
    and then, without jumps. With Reduce Motion on in the phone's settings it stands still.
 6. Settings → Look → Dark: every screen turns dark and the nest shows night. Close and reopen Clutch:
    it is still dark, without a white flash after the splash screen.
+7. Swipe on the nest from a Sootling to a Scorchet: the nest fades out, and the Scorchet stands on the grass.
+   Swipe back: the nest returns.
 
 Backup, iPhone first, then Android:
 

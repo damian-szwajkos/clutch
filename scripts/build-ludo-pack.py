@@ -22,6 +22,7 @@ HOLE = (675, 1100, 200, 90)  # centre x, centre y, radius x, radius y of the nes
 
 MOSS = (355, 980)  # left and right edge of the moss
 FRONT_BOTTOM = 1290  # nothing in the nest reaches below this line
+AROUND_NEST = (215, 860, 1125, 1350)  # everything the nest covers, in pixels of the cropped picture
 STRAY_LEAF = (770, 1250, 825, 1345)  # a green smudge on the twigs
 MOON = (30, 405, 260)  # left, top and size of the square around it, on the focus sky
 
@@ -52,6 +53,23 @@ def trimmed(path):
     im = Image.open(path).convert('RGBA')
     box = im.getchannel('A').point(lambda a: 255 if a > 40 else 0).getbbox()
     return im.crop(box)
+
+
+def without_nest(scene, ground):
+    """The scene with the bare hill from `ground` where the nest was; the rest stays the same."""
+    mask = Image.new('L', scene.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle(AROUND_NEST, 50, fill=255)
+    ground = ground.convert('RGB').resize(scene.size, Image.LANCZOS)
+    return Image.composite(ground, scene, mask.filter(ImageFilter.GaussianBlur(25)))
+
+
+def shadow():
+    """A soft shadow for a dragon that stands on the grass."""
+    mask = Image.new('L', (600, 120), 0)
+    ImageDraw.Draw(mask).ellipse((40, 38, 560, 82), fill=190)
+    image = Image.new('RGBA', mask.size, (12, 27, 20, 0))
+    image.putalpha(mask.filter(ImageFilter.GaussianBlur(14)))
+    return image
 
 
 def nest_front(scene):
@@ -104,6 +122,10 @@ def main():
     rim.putalpha(front.getchannel('A'))
     clear = Image.new('RGBA', front.size, (0, 0, 0, 0))
     Image.composite(rim, clear, front.getchannel('A').point(lambda a: 255 if a else 0)).save(OUT / 'scene-nest-night-front.png')
+    # The bare hills were made from the two pictures above.
+    without_nest(nest.crop(SCENE_CROP), Image.open(source / 'clutch-bg-ground.webp')).save(OUT / 'scene-ground.png')
+    without_nest(night, Image.open(source / 'clutch-bg-ground-night.webp')).save(OUT / 'scene-ground-night.png')
+    shadow().save(OUT / 'scene-shadow.png')
     without_moon(Image.open(source / 'clutch-bg-focus.webp').convert('RGB')).save(OUT / 'scene-focus.png')
 
     # Not used in version 1: `later-` files are skipped by `npm run assets`.

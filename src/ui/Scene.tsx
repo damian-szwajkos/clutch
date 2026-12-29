@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SCENE, sprite, spriteNames } from '@/content/artPack';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SCENE, sitsInNest, sprite, spriteNames } from '@/content/artPack';
+import { stageOf } from '@/content/dragons';
 import { radius } from '@/theme';
 import { makeStyles, useTheme } from '@/ui/theme';
 import { NestPager, type NestPagerProps } from './NestPager';
@@ -23,7 +24,20 @@ const GROUND = 0.89;
 /** At most this much sky goes on a low phone, so the horns stay in the picture. */
 const MAX_CROP = 0.16;
 
-/** The nest, then the eggs and dragons to swipe through, then the nest's front rim. Put a Sheet right after it. */
+/**
+ * How visible the nest is at every scroll position: there for the small ones, gone for the big
+ * ones, and fading while the user swipes between the two.
+ */
+function useNestOpacity(scrollX: Animated.Value, inNest: readonly boolean[], width: number) {
+  const pattern = inNest.map(Number).join();
+  return useMemo(() => {
+    const steps = pattern.split(',').map(Number);
+    if (steps.length < 2) return steps[0];
+    return scrollX.interpolate({ inputRange: steps.map((_, i) => i * width), outputRange: steps, extrapolate: 'clamp' });
+  }, [scrollX, pattern, width]);
+}
+
+/** The hill, the nest, then the eggs and dragons to swipe through, then the nest's front rim. Put a Sheet right after it. */
 export function NestScene({ dragons, index, onIndexChange, onHold, overlay, footer, panel }: Props) {
   const styles = useStyles();
   const night = useTheme().theme === 'dark';
@@ -35,10 +49,16 @@ export function NestScene({ dragons, index, onIndexChange, onHold, overlay, foot
   const crop = Math.max(0, Math.min(h * MAX_CROP, h * GROUND - (height - panel)));
   const left = Math.min(0, Math.max(width - w, width / 2 - middle));
   const picture = { position: 'absolute', top: -crop, left, width: w, height: h } as const;
+  const [scrollX] = useState(() => new Animated.Value(index * width));
+  // Without any dragon the empty nest shows.
+  const nest = useNestOpacity(scrollX, dragons.length ? dragons.map((d) => sitsInNest(stageOf(d))) : [true], width);
   return (
     <View style={[styles.wrap, { height: h * GROUND - crop + radius.sheet }]}>
       <View style={picture}>
-        <Sprite sprite={sprite(night ? spriteNames.sceneNestNight : spriteNames.sceneNest)} scale={s} style={StyleSheet.absoluteFill} />
+        <Sprite sprite={sprite(night ? spriteNames.sceneGroundNight : spriteNames.sceneGround)} scale={s} style={StyleSheet.absoluteFill} />
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: nest }]}>
+          <Sprite sprite={sprite(night ? spriteNames.sceneNestNight : spriteNames.sceneNest)} scale={s} style={StyleSheet.absoluteFill} />
+        </Animated.View>
       </View>
       {dragons.length ? (
         <NestPager
@@ -49,14 +69,14 @@ export function NestScene({ dragons, index, onIndexChange, onHold, overlay, foot
           width={width}
           scale={s}
           center={left + middle}
-          restY={SCENE.restY * s}
+          scrollX={scrollX}
           style={{ position: 'absolute', top: -crop, left: 0, width, height: h }}
         />
       ) : null}
       {/* The rim is drawn over the dragons, but lets the finger through to them. */}
-      <View style={picture} pointerEvents="none">
+      <Animated.View style={[picture, { opacity: nest }]} pointerEvents="none">
         <Sprite sprite={sprite(night ? spriteNames.sceneNestNightFront : spriteNames.sceneNestFront)} scale={s} style={StyleSheet.absoluteFill} />
-      </View>
+      </Animated.View>
       {overlay ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
           {overlay}

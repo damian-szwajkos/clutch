@@ -45,6 +45,10 @@ export const spriteNames = {
   /** The same nest by moonlight, for the dark theme. Same size and position. */
   sceneNestNight: 'scene-nest-night',
   sceneNestNightFront: 'scene-nest-night-front',
+  /** The same hill without the nest, for dragons that have outgrown it. */
+  sceneGround: 'scene-ground',
+  sceneGroundNight: 'scene-ground-night',
+  sceneShadow: 'scene-shadow',
 } as const;
 
 export function hasSprite(name: string): name is SpriteKey {
@@ -72,6 +76,7 @@ export const artSize = (s: SpriteRef) => ({ w: s.w / EXPORT_SCALE, h: s.h / EXPO
 /**
  * Scene layout in art pixels. The egg or dragon stands with its bottom at
  * `restY`, centred on `centerX`, drawn between the nest and its front rim.
+ * Without a nest it stands on the grass at `groundY`.
  * `subjectScale` makes a dragon grow with its stage; 1 is the sprite's own size.
  */
 export const SCENE = {
@@ -79,5 +84,11 @@ export const SCENE = {
   height: 191.5,
   centerX: 84.4,
   restY: 147.5,
+  groundY: 157,
   subjectScale: { egg: 1.1, sootling: 1.25, scorchet: 1.5, cindrake: 1.6, highwyrm: 1.7 } satisfies Record<Stage, number>,
 } as const;
+
+/** Who sits in the nest. The others are too big for it and stand on the grass. Add a stage to give it the nest back. */
+const IN_NEST: readonly Stage[] = ['egg', 'sootling'];
+
+export const sitsInNest = (stage: Stage) => IN_NEST.includes(stage);

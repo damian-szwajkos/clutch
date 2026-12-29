@@ -101,6 +101,8 @@ to the iOS work below. Everything else in the brief still holds.
 - Colours, fonts and sizes come from src/theme.ts, parts from src/ui. The tile colour
   of a dragon kind is in src/content/dragons.ts.
 - Text on orange is ink, not white.
+- Eggs and Sootlings sit in the nest; from Scorchet up a dragon stands on the grass (29 December 2026,
+  the owner is still trying this out). The rule is IN_NEST in src/content/artPack.ts.
 
 ## Names (22 December 2026)
 - Naming a dragon is optional. An empty name becomes the default: the kind ("Ember"),
