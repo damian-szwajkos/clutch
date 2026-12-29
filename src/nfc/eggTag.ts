@@ -61,14 +61,12 @@ export const MAX_READS = 6;
  * One read. Not NfcManager.getTag(): on iOS that hides read errors and returns a tag
  * without a message, so an egg that moved too early looked like a foreign tag.
  */
-async function readRecords(): Promise<NdefRecord[] | 'failed'> {
+async function readRecords(): Promise<NdefRecord[] | 'failed' | 'empty'> {
   try {
     const tag = (await NfcManager.ndefHandler.getNdefMessage()) as { ndefMessage?: NdefRecord[] } | undefined;
     return tag?.ndefMessage?.length ? tag.ndefMessage : 'failed';
   } catch (e) {
-    // The tag answered: it is empty.
-    if (e instanceof NfcError.ZeroLengthMessage) return [];
-    return 'failed';
+    return e instanceof NfcError.ZeroLengthMessage ? 'empty' : 'failed';
   }
 }
 
@@ -77,15 +75,22 @@ export async function scanEgg(): Promise<ScanResult> {
   await ensureStarted();
   try {
     await NfcManager.requestTechnology(NfcTech.Ndef, { alertMessage: t.tap.scanPrompt });
+    let broken = false;
     for (let read = 1; ; read++) {
       const records = await readRecords();
-      if (records !== 'failed') {
+      if (typeof records !== 'string') {
         const payload = eggPayloadFromRecords(records);
-        if (!payload) return { kind: 'not-an-egg' };
+        if (!payload) {
+          // Shows in the bundler's terminal what the tag holds.
+          if (__DEV__) console.log('Not an egg:', JSON.stringify(records));
+          return { kind: 'not-an-egg' };
+        }
         await NfcManager.setAlertMessageIOS(t.tap.scanSuccess).catch(() => {});
         return { kind: 'egg', payload };
       }
-      if (read === MAX_READS) return { kind: 'unreadable' };
+      // "Empty" is tried again too, in case a broken read reports it. Every time: it is empty.
+      if (records === 'failed') broken = true;
+      if (read === MAX_READS) return { kind: broken ? 'unreadable' : 'not-an-egg' };
       await NfcManager.setAlertMessageIOS(t.tap.scanAgain).catch(() => {});
       // Waits for the tag again. Rejects when the user closes the sheet or iOS ends the scan.
       await NfcManager.restartTechnologyRequestIOS();

@@ -61,13 +61,23 @@ test('gives up after a few broken reads and says so', async () => {
   expect(read).toHaveBeenCalledTimes(MAX_READS);
 });
 
-test('a foreign or empty tag is not an egg, without trying again', async () => {
+test('a foreign tag is not an egg, without trying again', async () => {
+  const log = jest.spyOn(console, 'log').mockImplementation(() => {});
   read.mockResolvedValueOnce(message('text/plain', 'hello'));
   expect(await scanEgg()).toEqual({ kind: 'not-an-egg' });
-  nfc.cancelTechnologyRequest.mockClear();
-  read.mockRejectedValueOnce(new NfcError.ZeroLengthMessage());
-  expect(await scanEgg()).toEqual({ kind: 'not-an-egg' });
   expect(nfc.restartTechnologyRequestIOS).not.toHaveBeenCalled();
+  log.mockRestore();
+});
+
+test('a tag that reads as empty once is read again', async () => {
+  read.mockRejectedValueOnce(new NfcError.ZeroLengthMessage()).mockResolvedValue(egg);
+  expect(await scanEgg()).toEqual({ kind: 'egg', payload: EGG });
+});
+
+test('a tag that is always empty is not an egg', async () => {
+  read.mockRejectedValue(new NfcError.ZeroLengthMessage());
+  expect(await scanEgg()).toEqual({ kind: 'not-an-egg' });
+  expect(read).toHaveBeenCalledTimes(MAX_READS);
 });
 
 test('closing the sheet during a retry is a cancel', async () => {
