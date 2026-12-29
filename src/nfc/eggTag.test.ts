@@ -1,6 +1,6 @@
 import NfcManager, { NfcError } from 'react-native-nfc-manager';
 import { EGG_MIME_TYPE } from '@/domain/egg';
-import { MAX_READS, scanEgg } from './eggTag';
+import { MAX_READS, scanEgg, writeEgg } from './eggTag';
 
 jest.mock('expo-constants', () => ({ __esModule: true, default: {} }));
 jest.mock('react-native-nfc-manager', () => {
@@ -13,9 +13,9 @@ jest.mock('react-native-nfc-manager', () => {
       restartTechnologyRequestIOS: jest.fn(async () => 'Ndef'),
       cancelTechnologyRequest: jest.fn(async () => {}),
       setAlertMessageIOS: jest.fn(async () => {}),
-      ndefHandler: { getNdefMessage: jest.fn() },
+      ndefHandler: { getNdefMessage: jest.fn(), writeNdefMessage: jest.fn() },
     },
-    Ndef: { TNF_MIME_MEDIA: 2 },
+    Ndef: { TNF_MIME_MEDIA: 2, encodeMessage: () => [1], record: jest.fn(), androidApplicationRecord: jest.fn() },
     NfcTech: { Ndef: 'Ndef' },
     NfcError: { ZeroLengthMessage },
   };
@@ -25,9 +25,10 @@ const nfc = NfcManager as unknown as {
   requestTechnology: jest.Mock;
   restartTechnologyRequestIOS: jest.Mock;
   cancelTechnologyRequest: jest.Mock;
-  ndefHandler: { getNdefMessage: jest.Mock };
+  ndefHandler: { getNdefMessage: jest.Mock; writeNdefMessage: jest.Mock };
 };
 const read = nfc.ndefHandler.getNdefMessage;
+const write = nfc.ndefHandler.writeNdefMessage;
 
 const bytes = (s: string) => [...s].map((c) => c.charCodeAt(0));
 const message = (type: string, payload: string) => ({ ndefMessage: [{ tnf: 2, type: bytes(type), payload: bytes(payload) }] });
@@ -38,6 +39,7 @@ const lost = () => new Error('NFCError:100');
 beforeEach(() => {
   jest.clearAllMocks();
   read.mockReset();
+  write.mockReset().mockResolvedValue(undefined);
   nfc.restartTechnologyRequestIOS.mockReset().mockResolvedValue('Ndef');
 });
 // Whatever happens, the scan sheet closes.
@@ -84,4 +86,26 @@ test('closing the sheet during a retry is a cancel', async () => {
   read.mockRejectedValue(lost());
   nfc.restartTechnologyRequestIOS.mockRejectedValue(new Error('NFCError:200'));
   expect(await scanEgg()).toEqual({ kind: 'cancelled' });
+});
+
+test('a written sticker counts only after it reads back the same', async () => {
+  read.mockResolvedValue(egg);
+  expect(await writeEgg(EGG)).toBeGreaterThan(0);
+  expect(write).toHaveBeenCalledTimes(1);
+  expect(nfc.restartTechnologyRequestIOS).toHaveBeenCalledTimes(1);
+});
+
+test('a broken write or a wrong read is written again', async () => {
+  write.mockRejectedValueOnce(lost());
+  read.mockResolvedValueOnce(message(EGG_MIME_TYPE, '1|moss|00000000')).mockResolvedValue(egg);
+  expect(await writeEgg(EGG)).toBeGreaterThan(0);
+  expect(write).toHaveBeenCalledTimes(3);
+});
+
+test('an unconfirmed sticker is reported, also when the sheet closes before the check', async () => {
+  read.mockRejectedValue(lost());
+  await expect(writeEgg(EGG)).rejects.toThrow('not confirmed');
+  nfc.cancelTechnologyRequest.mockClear();
+  nfc.restartTechnologyRequestIOS.mockRejectedValue(new Error('NFCError:200'));
+  await expect(writeEgg(EGG)).rejects.toThrow('not confirmed');
 });

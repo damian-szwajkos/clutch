@@ -6,6 +6,7 @@
  * iOS: the app reads eggs here with Core NFC when the user presses "Scan the egg".
  */
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
 import NfcManager, { Ndef, NfcError, NfcTech, type NdefRecord } from 'react-native-nfc-manager';
 import { EGG_MIME_TYPE, ndefMessageSize, NTAG213_BYTES } from '@/domain/egg';
 import { t } from '@/content/texts';
@@ -109,16 +110,33 @@ export function eggMessageBytes(payload: string): number[] {
   ]);
 }
 
-/** Test panel: write an egg to a sticker. Throws with a readable message. */
+/**
+ * Test panel: write an egg to a sticker, then read it back and compare. Returns only when the
+ * sticker holds exactly this egg. Throws with a readable message.
+ */
 export async function writeEgg(payload: string): Promise<number> {
   const size = ndefMessageSize(payload, ANDROID_PACKAGE);
   if (size > NTAG213_BYTES) throw new Error(t.dev.tooBig(size));
-  await ensureStarted();
+  const ios = Platform.OS === 'ios';
   try {
+    await ensureStarted();
     await NfcManager.requestTechnology(NfcTech.Ndef, { alertMessage: t.dev.writePrompt });
-    await NfcManager.ndefHandler.writeNdefMessage(eggMessageBytes(payload));
-    return size;
+    for (let attempt = 1; attempt <= (ios ? MAX_READS : 1); attempt++) {
+      if (attempt > 1) await NfcManager.restartTechnologyRequestIOS();
+      try {
+        await NfcManager.ndefHandler.writeNdefMessage(eggMessageBytes(payload));
+      } catch {
+        continue;
+      }
+      // Connect again first, so this reads what the sticker kept, as a later scan will.
+      if (ios) await NfcManager.restartTechnologyRequestIOS();
+      const records = await readRecords();
+      if (typeof records !== 'string' && eggPayloadFromRecords(records) === payload) return size;
+    }
+  } catch {
+    // The sheet was closed or iOS ended the scan: the sticker wasn't checked.
   } finally {
     await NfcManager.cancelTechnologyRequest().catch(() => {});
   }
+  throw new Error(t.dev.writeFailed);
 }
