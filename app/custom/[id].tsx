@@ -1,15 +1,16 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Platform, Pressable, Switch, View } from 'react-native';
+import { Alert, Platform, Pressable, Switch, View } from 'react-native';
 import ClutchNative from 'clutch-native';
 import { defaultNameFor, dragonName, kindOf, labelOf, lookSprite, nameFromInput } from '@/content/dragons';
-import { t } from '@/content/texts';
-import { blockListApps, effectiveBlockListId, ensureOwnBlockList, setBlockListApps, updateDragon } from '@/db/repo';
+import { focusTypeName, t } from '@/content/texts';
+import { addFocusType, blockListApps, effectiveBlockListId, ensureOwnBlockList, removeFocusType, setBlockListApps, updateDragon } from '@/db/repo';
 import { encodeEggPayload } from '@/domain/egg';
+import { FOCUS_TYPE_MAX_LENGTH, focusTypeFromInput, isBuiltInType, sameFocusType } from '@/domain/focusTypes';
 import { NAME_MAX_LENGTH } from '@/domain/naming';
 import { levelForXp } from '@/domain/progress';
-import { SESSION_LENGTHS, SESSION_TYPES, type SessionType } from '@/domain/rules';
+import { SESSION_LENGTHS, SESSION_TYPES } from '@/domain/rules';
 import { shortcutLink, useClutch } from '@/state/ClutchProvider';
 import { space } from '@/theme';
 import { makeStyles, useColors } from '@/ui/theme';
@@ -26,11 +27,13 @@ export default function Custom() {
   const colors = useColors();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { dragons, refresh, setCurrent, shortcutKey } = useClutch();
+  const { dragons, focusTypes, refresh, setCurrent, shortcutKey } = useClutch();
   const dragon = dragons.find((d) => d.id === id);
 
   const [name, setName] = useState(dragon?.name ?? '');
-  const [type, setType] = useState<SessionType>(dragon?.sessionType ?? 'anything');
+  const [type, setType] = useState<string>(dragon?.sessionType ?? 'anything');
+  /** What is typed for a new type; null while the field is closed. */
+  const [newType, setNewType] = useState<string | null>(null);
   const [minutes, setMinutes] = useState(dragon?.defaultMinutes ?? 25);
   const [ownList, setOwnList] = useState(!!dragon?.blockListId);
   const [listCount, setListCount] = useState(0);
@@ -64,11 +67,40 @@ export default function Custom() {
     await refresh();
   };
 
+  /** Add what was typed, choose it, and close the field. Gives back the chosen type. */
+  const addType = async (): Promise<string> => {
+    const found = focusTypeFromInput(newType ?? '', focusTypes, t.custom.types);
+    setNewType(null);
+    if (!found) return type;
+    setType(found.type);
+    if (found.isNew) {
+      await addFocusType(found.type);
+      await refresh();
+    }
+    return found.type;
+  };
+
+  const removeType = () => {
+    const remove = async () => {
+      setType('anything');
+      await removeFocusType(type);
+      await refresh();
+    };
+    const others = dragons.filter((d) => d.id !== dragon.id && d.sessionType && sameFocusType(d.sessionType, type));
+    if (!others.length) return void remove();
+    Alert.alert(t.custom.removeTypeTitle(type), t.custom.removeTypeBody(others.map(labelOf).join(', ')), [
+      { text: t.common.cancel, style: 'cancel' },
+      { text: t.custom.remove, style: 'destructive', onPress: remove },
+    ]);
+  };
+
   const store = async () => {
+    // Typed but not added yet: Save means that too.
+    const chosen = await addType();
     await updateDragon(dragon.id, {
       // An egg has no name yet; it is asked for when it hatches.
       name: hatchedName ? nameFromInput(name, dragon, dragons) : undefined,
-      sessionType: type,
+      sessionType: chosen,
       defaultMinutes: minutes,
     });
     await refresh();
@@ -126,16 +158,41 @@ export default function Custom() {
       ) : null}
 
       <T variant="heading" style={styles.section}>
-        {t.custom.whatFor(hatchedName ?? 'it')}
+        {t.custom.trainsFor(hatchedName)}
       </T>
       <View style={styles.chips}>
-        {SESSION_TYPES.map((s) => (
-          <Choice key={s} label={t.custom.types[s]} selected={type === s} onPress={() => setType(s)} />
+        {[...SESSION_TYPES, ...focusTypes].map((s) => (
+          <Choice key={s} label={focusTypeName(s)} selected={sameFocusType(type, s)} onPress={() => setType(s)} />
         ))}
+        {newType === null ? (
+          <Button small variant="quiet" label={t.custom.addType} accessibilityLabel={t.custom.addTypeLabel} onPress={() => setNewType('')} />
+        ) : null}
       </View>
+      {newType !== null ? (
+        <View style={styles.between}>
+          <Field
+            autoFocus
+            value={newType}
+            onChangeText={setNewType}
+            onSubmitEditing={addType}
+            placeholder={t.custom.typePlaceholder}
+            maxLength={FOCUS_TYPE_MAX_LENGTH}
+            accessibilityLabel={t.custom.addTypeLabel}
+            style={styles.typeField}
+          />
+          <Button
+            small
+            variant={newType.trim() ? 'primary' : 'quiet'}
+            label={newType.trim() ? t.custom.add : t.common.cancel}
+            onPress={addType}
+          />
+        </View>
+      ) : !isBuiltInType(type) ? (
+        <Button small variant="plain" label={t.custom.removeType(type)} onPress={removeType} style={styles.remove} />
+      ) : null}
 
       <T variant="heading" style={styles.section}>
-        {t.custom.usualLength}
+        {t.custom.focusTime(hatchedName)}
       </T>
       <View style={styles.chips}>
         {SESSION_LENGTHS.map((m) => (
@@ -198,5 +255,7 @@ const useStyles = makeStyles((colors) => ({
   nestPill: { alignSelf: 'flex-start', marginTop: 12, minHeight: 36, borderRadius: 18, paddingHorizontal: 14, justifyContent: 'center', backgroundColor: colors.surface },
   section: { marginTop: space.s },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  typeField: { flex: 1, minWidth: 0 },
+  remove: { alignSelf: 'flex-start', paddingHorizontal: 0 },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.s },
 }));

@@ -114,3 +114,9 @@ to the iOS work below. Everything else in the brief still holds.
   numbered when taken ("Ember 2"). The rules are in src/domain/naming.ts.
 - Screens never write a fallback name themselves: use labelOf, whoOf or dragonName
   from src/content/dragons.ts.
+
+## Focus types (29 December 2026)
+- Asked by the owner: users add their own types beside Anything, Work, Study, Reading and Chores. One list
+  for all dragons, kept as the setting `focus_types` and in backups. Rules are in src/domain/focusTypes.ts.
+- Show a type with focusTypeName from src/content/texts.ts. A type never changes XP.
+- The questions stay in the dragon's world: "What is Ember training for?", "What keeps the egg warm?".
