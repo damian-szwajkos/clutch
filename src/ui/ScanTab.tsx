@@ -9,6 +9,11 @@ import { makeStyles, useColors } from '@/ui/theme';
 
 /** Height of the bottom menu, without the safe area under it. */
 export const BAR_HEIGHT = 66;
+/** The round button, and the edge in the page's colour around it. */
+const SIZE = 68;
+const RING = 5;
+/** How far the button stands out above the menu. Pages leave this much free under their last line. */
+export const SCAN_OVERHANG = 36;
 
 /** An egg between the corners of a scanner. */
 const ICON = [
@@ -46,10 +51,10 @@ export function ScanTab({ before }: { before?: () => Promise<void> }) {
       accessibilityHint={free ? undefined : t.tap.hintBody}
       style={({ pressed }) => [styles.item, pressed && styles.pressed]}
     >
-      <View style={styles.pill}>
-        <Svg width={24} height={24} viewBox="0 0 24 24" fill="none">
+      <View style={styles.round}>
+        <Svg width={36} height={36} viewBox="0 0 24 24" fill="none">
           {ICON.map((d) => (
-            <Path key={d} d={d} stroke={colors.onAccent} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+            <Path key={d} d={d} stroke={colors.onAccent} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
           ))}
         </Svg>
       </View>
@@ -72,10 +77,19 @@ export function ScanBar({ before }: { before?: () => Promise<void> }) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  // Lines up with the tabs in app/(tabs)/_layout.tsx.
-  item: { flex: 1, alignItems: 'center', paddingTop: 5 },
-  pill: { width: 60, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.orange },
+  // The label lines up with the tabs in app/(tabs)/_layout.tsx: 5 above a 34 high icon, twice in the menu.
+  item: { alignSelf: 'center', alignItems: 'center', marginTop: -SCAN_OVERHANG - 5 },
+  round: {
+    width: SIZE + 2 * RING,
+    height: SIZE + 2 * RING,
+    borderRadius: SIZE / 2 + RING,
+    borderWidth: RING,
+    borderColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.orange,
+  },
   pressed: { opacity: 0.8 },
-  label: { fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 18, color: colors.ink },
+  label: { marginTop: 2, fontFamily: fonts.bodyBold, fontSize: 13, lineHeight: 18, color: colors.ink },
   bar: { paddingTop: 5, backgroundColor: colors.surface },
 }));

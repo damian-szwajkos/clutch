@@ -113,6 +113,7 @@ to the iOS work below. Everything else in the brief still holds.
 - Asked by the owner: Scan sits in the middle of the bottom menu, beside the button on the nest. Pages over the
   tabs show it in the same place: give their Screen the `scan` prop (src/ui/ScanTab.tsx). Left out on start,
   focus (has its own), reward, hatch, evolve, and before setup is done.
+- The button is large, round and stands out above the menu (asked by the owner). Screen leaves room for it.
 - Every scan button calls `scan` from useClutch, never Core NFC directly.
 
 ## Names (22 December 2026)
