@@ -51,6 +51,8 @@ export const t = {
       : 'Hold the back of your phone, near the camera, against the egg. The phone must be awake and unlocked. Clutch opens by itself.',
     scanPrompt: 'Hold your iPhone near the egg.',
     scanSuccess: 'Got it.',
+    scanAgain: 'Almost. Keep your iPhone still on the egg.',
+    unreadable: 'The egg slipped away before Clutch could read it. Hold your iPhone still on it and scan again.',
     unknownTag: 'That tag isn\u2019t an egg Clutch knows. Try another one.',
     newerTag: 'This egg needs a newer Clutch. Update the app and tap again.',
     unknownKind: 'This egg is a kind Clutch doesn\u2019t know yet. Update the app and tap again.',

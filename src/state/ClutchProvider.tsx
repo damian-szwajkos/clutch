@@ -285,6 +285,7 @@ export function ClutchProvider({ children }: PropsWithChildren) {
     const result = await scanEgg();
     if (result.kind === 'egg') await handlePayload(result.payload);
     else if (result.kind === 'not-an-egg') say(t.tap.unknownTag);
+    else if (result.kind === 'unreadable') say(t.tap.unreadable);
   }, [currentId, dispatch, handlePayload, say]);
 
   const begin = useCallback(
