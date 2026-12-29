@@ -91,6 +91,8 @@ to the iOS work below. Everything else in the brief still holds.
 - Dragons move (29 December 2026): idle, wings and fire sheets from Ludo.ai, built by
   scripts/build-dragon-moves.py. A new kind needs all three per stage and sex, and every move must
   start and end in the pose of its still picture. Only one dragon per screen moves, to save memory.
+- Never swap a dragon's image view for another one: a new view is empty until its picture is decoded,
+  which flickers. The still picture stays mounted under the moving sheets (src/ui/Moves.tsx).
 
 ## Design (22 December 2026)
 - The owner chose the "Modern" concept: white, rounded colour tiles, Gabarito for

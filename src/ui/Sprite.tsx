@@ -34,7 +34,9 @@ type Props = {
   /** Largest width or height in points; the scale shrinks to fit. */
   maxWidth?: number;
   maxHeight?: number;
-  /** Breathing, wings, tail and a bit of fire. Eggs rock. Off when the user wants less motion. */
+  /**
+   * Breathing, wings, tail and a bit of fire. Eggs rock. Never when the user wants less motion.
+   * For a picture that may start or stop moving, pass false, not undefined: then it changes without a flicker. */
   alive?: boolean;
   /** Grey silhouette, e.g. for stages not reached yet. */
   tint?: string;
@@ -42,24 +44,25 @@ type Props = {
   accessibilityLabel?: string;
 };
 
-export function Sprite({ sprite, scale = 4, maxWidth, maxHeight, alive = false, tint, style, accessibilityLabel }: Props) {
+export function Sprite({ sprite, scale = 4, maxWidth, maxHeight, alive, tint, style, accessibilityLabel }: Props) {
   const art = artSize(sprite);
   let desired = scale;
   if (maxWidth) desired = Math.min(desired, maxWidth / art.w);
   if (maxHeight) desired = Math.min(desired, maxHeight / art.h);
   const s = snapArtScale(desired, maxWidth || maxHeight ? 'fit' : 'nearest');
-  const still = useReduceMotion() || !alive;
+  const reduceMotion = useReduceMotion();
+  const moving = !!alive && !reduceMotion;
   const moves = movesOf(sprite);
   const width = art.w * s;
   const height = art.h * s;
   return (
     <View style={[{ width, height }, style]} accessible={!!accessibilityLabel} accessibilityLabel={accessibilityLabel} accessibilityRole="image">
-      {still ? (
+      {alive === undefined ? (
         <Image source={sprite.source} style={{ width, height, tintColor: tint }} resizeMode="stretch" fadeDuration={0} />
       ) : moves ? (
-        <Moves key={sprite.name} still={sprite.source} moves={moves} width={width} height={height} />
+        <Moves key={sprite.name} still={sprite.source} moves={moves} alive={moving} width={width} height={height} />
       ) : (
-        <Swaying source={sprite.source} rocks={isShell(sprite)} width={width} height={height} />
+        <Swaying source={sprite.source} rocks={isShell(sprite)} alive={moving} width={width} height={height} />
       )}
     </View>
   );

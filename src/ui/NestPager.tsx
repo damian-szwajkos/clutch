@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Animated, Image, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { artSize, SCENE, sitsInNest, sprite, spriteNames } from '@/content/artPack';
 import { labelOf, lookSprite, stageOf } from '@/content/dragons';
@@ -43,7 +43,8 @@ export function NestPager({ dragons, index, onIndexChange, onHold, width, scale,
   };
 
   // Another dragon came into the nest without a swipe: a tap on an egg, the picker, the Dragons tab.
-  useEffect(() => {
+  // Before the screen is drawn, so the old one never shows under the new name.
+  useLayoutEffect(() => {
     if (page.current !== index) show();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [index]);
@@ -99,13 +100,11 @@ export function NestPager({ dragons, index, onIndexChange, onHold, width, scale,
             accessibilityActions={several ? [{ name: 'increment' }, { name: 'decrement' }] : undefined}
             onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
           >
-            {/* Only the neighbours can come into view with one swipe. */}
-            {Math.abs(i - index) <= 1 ? (
-              <View style={[styles.subject, { height: (inNest ? SCENE.restY : SCENE.groundY) * scale, left: center - w / 2, width: w }]} pointerEvents="none">
-                {inNest ? null : <Image source={sprite(spriteNames.sceneShadow).source} style={[styles.shadow, { width: shadow, height: shadow / 5, bottom: -shadow / 12 }]} resizeMode="stretch" />}
-                <Sprite sprite={lookSprite(d)} scale={art} alive={here} />
-              </View>
-            ) : null}
+            {/* All of them stay loaded: the picker can jump to any, and it has to be there at once. */}
+            <View style={[styles.subject, { height: (inNest ? SCENE.restY : SCENE.groundY) * scale, left: center - w / 2, width: w }]} pointerEvents="none">
+              {inNest ? null : <Image source={sprite(spriteNames.sceneShadow).source} style={[styles.shadow, { width: shadow, height: shadow / 5, bottom: -shadow / 12 }]} resizeMode="stretch" />}
+              <Sprite sprite={lookSprite(d)} scale={art} alive={here} />
+            </View>
           </Pressable>
         );
       })}

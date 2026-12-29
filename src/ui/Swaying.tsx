@@ -1,16 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Easing, type ImageSourcePropType } from 'react-native';
 
-type Props = { source: ImageSourcePropType; rocks: boolean; width: number; height: number };
+type Props = { source: ImageSourcePropType; rocks: boolean; alive: boolean; width: number; height: number };
 
 const turn = (value: Animated.Value, toValue: number, duration: number) =>
   Animated.timing(value, { toValue, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
 
-/** For pictures without animations: an egg rocks now and then, anything else breathes. */
-export function Swaying({ source, rocks, width, height }: Props) {
+/** For pictures without animations: an egg rocks now and then, anything else breathes. The same image view stays when `alive` changes. */
+export function Swaying({ source, rocks, alive, width, height }: Props) {
   const value = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    if (!alive) return;
     const motion = Animated.loop(
       rocks
         ? Animated.sequence([
@@ -24,8 +25,11 @@ export function Swaying({ source, rocks, width, height }: Props) {
         : Animated.sequence([turn(value, 1, 1500), turn(value, 0, 1700)]),
     );
     motion.start();
-    return () => motion.stop();
-  }, [rocks, value]);
+    return () => {
+      motion.stop();
+      value.setValue(0);
+    };
+  }, [alive, rocks, value]);
 
   const transform = rocks
     ? [{ rotate: value.interpolate({ inputRange: [-1, 1], outputRange: ['-4deg', '4deg'] }) }]

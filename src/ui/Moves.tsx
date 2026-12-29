@@ -1,35 +1,71 @@
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Animated, Image, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import type { MoveSheet } from '@/content/moves.generated';
 import { nextMove, startIdle, type Move } from '@/domain/idle';
 
 type Props = {
   still: ImageSourcePropType;
   moves: Record<Move, MoveSheet>;
+  /** Only the still picture shows while this is off. */
+  alive: boolean;
   /** Size of the still picture on the screen. Wings and fire may reach outside it. */
   width: number;
   height: number;
 };
 
 const ORDER: readonly Move[] = ['idle', 'wings', 'fire'];
+/** The sheets are a touch softer than the still picture, so they fade in over it. */
+const FADE_IN = 220;
 
 /**
- * A living dragon. Every move starts and ends in the pose of the still
- * picture, so they follow each other without a jump. The still shows until the
- * first sheet is ready.
+ * A living dragon. The still picture always stays mounted: a new image view is
+ * empty until its picture is decoded, and that would show as a flicker.
  */
-export function Moves({ still, moves, width, height }: Props) {
+export function Moves({ still, moves, alive, width, height }: Props) {
+  const [covered, setCovered] = useState(false);
+  return (
+    <View style={{ width, height }}>
+      <Image source={still} style={{ width, height, opacity: alive && covered ? 0 : 1 }} resizeMode="stretch" fadeDuration={0} />
+      {alive ? <Sheets moves={moves} width={width} height={height} onCover={setCovered} /> : null}
+    </View>
+  );
+}
+
+type SheetsProps = Pick<Props, 'moves' | 'width' | 'height'> & {
+  /** True once the sheets hide the still picture completely, false when they go. */
+  onCover: (covered: boolean) => void;
+};
+
+/** Every move starts and ends in the pose of the still picture, so they follow each other without a jump. */
+function Sheets({ moves, width, height, onCover }: SheetsProps) {
   const focused = useIsFocused();
   const [now, setNow] = useState<{ move: Move; frame: number }>({ move: 'idle', frame: 0 });
   const [ready, setReady] = useState<readonly Move[]>([]);
   const readyRef = useRef(ready);
   const state = useRef(startIdle(Math.random()));
   const frame = useRef(0);
+  const [opacity] = useState(() => new Animated.Value(0));
+  const [shown, setShown] = useState(false);
 
-  const playing = focused && ready.includes('idle');
+  const canShow = ready.includes('idle');
+  const playing = focused && shown;
   const { move } = now;
   const { frames, ms } = moves[move];
+
+  useEffect(() => {
+    if (!canShow) return;
+    const fade = Animated.timing(opacity, { toValue: 1, duration: FADE_IN, useNativeDriver: true });
+    fade.start(({ finished }) => {
+      if (!finished) return;
+      setShown(true);
+      onCover(true);
+    });
+    return () => {
+      fade.stop();
+      onCover(false);
+    };
+  }, [canShow, opacity, onCover]);
 
   // One timer per move, because each has its own speed.
   useEffect(() => {
@@ -54,11 +90,10 @@ export function Moves({ still, moves, width, height }: Props) {
   };
 
   return (
-    <View style={{ width, height }}>
-      {ready.includes('idle') ? null : <Image source={still} style={{ width, height }} resizeMode="stretch" fadeDuration={0} />}
+    <Animated.View style={[StyleSheet.absoluteFill, { opacity }]}>
       {ORDER.map((m) => {
         // The big moves load after the first one shows.
-        if (m !== 'idle' && !ready.includes('idle')) return null;
+        if (m !== 'idle' && !shown) return null;
         const s = moves[m];
         const w = s.w * width;
         const h = s.h * height;
@@ -75,7 +110,7 @@ export function Moves({ still, moves, width, height }: Props) {
           </View>
         );
       })}
-    </View>
+    </Animated.View>
   );
 }
 
