@@ -202,6 +202,7 @@ the gear on the nest → **Test panel**, or **Panel** during a session.
   continues or ends a session without a sticker; skipping also moves a pause on.
 - **Dragon:** jump to any stage with its real hatch or evolve screen, go back to
   an egg, add XP, choose boy or girl for the next hatch.
+- **Sky in the nest:** show morning, day, evening or night, until the app is closed.
 - **Eggs:** fake taps, fake new eggs, write stickers.
 - **App:** permissions at a glance, Setup, sample dragons, four weeks of sample
   sessions for the statistics, what a later sync would send, delete all data.
@@ -271,10 +272,12 @@ Look and names, iPhone first, then Android:
 4. Open a blocked app during a session: the block screen is teal with an orange button.
 5. Watch a dragon in the nest for a minute: it breathes, moves its wings and tail, and breathes fire now
    and then, without jumps. With Reduce Motion on in the phone's settings it stands still.
-6. Settings → Look → Dark: every screen turns dark and the nest shows night. Close and reopen Clutch:
+6. Settings → Look → Dark: every screen turns dark, except the sky behind the dragon. Close and reopen Clutch:
    it is still dark, without a white flash after the splash screen.
 7. Swipe on the nest from a Sootling to a Scorchet: the nest fades out, and the Scorchet stands on the grass.
    Swipe back: the nest returns.
+8. Settings → Test panel → Sky in the nest: pick each time of day and look at the nest. The name, the gear and
+   the phone's own clock stay readable. Then pick "By the phone's clock".
 
 Backup, iPhone first, then Android:
 

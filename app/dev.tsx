@@ -8,12 +8,13 @@ import { KINDS, kindOf, STAGE_NAMES, stageOf } from '@/content/dragons';
 import { t } from '@/content/texts';
 import { resetDatabase } from '@/db/client';
 import { getSetting, setSetting, unsentChanges, type Dragon } from '@/db/repo';
+import { DAYTIMES } from '@/domain/daytime';
 import { TEST_SPEEDS, type TestSpeed } from '@/domain/devtools';
 import { encodeEggPayload, newEggId } from '@/domain/egg';
 import { levelForXp, XP_PER_MINUTE } from '@/domain/progress';
 import { HATCH_XP, STAGE_ORDER } from '@/domain/rules';
 import { writeEgg } from '@/nfc/eggTag';
-import { devAddEgg, devAddHistory, devAddMinutes, devAddSamples, devJumpToStage, setTestSpeed, useTestSpeed } from '@/session/dev';
+import { devAddEgg, devAddHistory, devAddMinutes, devAddSamples, devJumpToStage, setTestDaytime, setTestSpeed, useTestDaytime, useTestSpeed } from '@/session/dev';
 import { useClutch } from '@/state/ClutchProvider';
 import { space } from '@/theme';
 import { makeStyles, useColors } from '@/ui/theme';
@@ -43,6 +44,7 @@ export default function Dev() {
   const styles = useStyles();
   const { dragons, current, tap, begin, setCurrent, handlePayload, refresh, showRewards, sync, say } = useClutch();
   const speed = useTestSpeed();
+  const daytime = useTestDaytime();
   const [log, setLog] = useState(() => ClutchNative.hello());
   const [forced, setForced] = useState<string | null>(null);
   const [perms, setPerms] = useState<NativePermissions | null>(null);
@@ -263,6 +265,14 @@ export default function Dev() {
             }}
           />
         ) : null}
+      </Section>
+
+      <Section title={t.dev.daytime}>
+        <View style={styles.wrap}>
+          {[null, ...DAYTIMES].map((at) => (
+            <Button key={at} small variant={daytime === at ? 'primary' : 'light'} label={at ? t.dev.daytimes[at] : t.dev.byClock} onPress={() => setTestDaytime(at)} />
+          ))}
+        </View>
       </Section>
 
       <Section title={t.dev.dragon}>

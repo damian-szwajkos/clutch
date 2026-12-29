@@ -2,12 +2,14 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SCENE, sitsInNest, sprite, spriteNames } from '@/content/artPack';
 import { stageOf } from '@/content/dragons';
-import { radius } from '@/theme';
-import { makeStyles, useTheme } from '@/ui/theme';
+import type { Daytime } from '@/domain/daytime';
+import { radius, type ThemeName } from '@/theme';
+import { FixedTheme, makeStyles } from '@/ui/theme';
 import { NestPager, type NestPagerProps } from './NestPager';
 import { snapArtScale, Sprite } from './Sprite';
 
 type Props = Pick<NestPagerProps, 'dragons' | 'index' | 'onIndexChange' | 'onHold'> & {
+  at: Daytime;
   /** Content over the sky, e.g. the name. */
   overlay?: ReactNode;
   /** Content on the grass, just above the panel. */
@@ -15,6 +17,9 @@ type Props = Pick<NestPagerProps, 'dragons' | 'index' | 'onIndexChange' | 'onHol
   /** Height the panel and the tab bar need under the picture. */
   panel: number;
 };
+
+/** The colours of what lies on the picture: light text only reads on the night sky. */
+export const skyTheme = (at: Daytime): ThemeName => (at === 'night' ? 'dark' : 'light');
 
 /** On a tall phone the picture is a little wider than the screen, so the dragon is bigger. */
 const ZOOM = 1.18;
@@ -38,9 +43,8 @@ function useNestOpacity(scrollX: Animated.Value, inNest: readonly boolean[], wid
 }
 
 /** The hill, the nest, then the eggs and dragons to swipe through, then the nest's front rim. Put a Sheet right after it. */
-export function NestScene({ dragons, index, onIndexChange, onHold, overlay, footer, panel }: Props) {
+export function NestScene({ at, dragons, index, onIndexChange, onHold, overlay, footer, panel }: Props) {
   const styles = useStyles();
-  const night = useTheme().theme === 'dark';
   const { width, height } = useWindowDimensions();
   const s = snapArtScale((width * (height >= TALL ? ZOOM : 1)) / SCENE.width, 'nearest');
   const w = SCENE.width * s;
@@ -55,9 +59,9 @@ export function NestScene({ dragons, index, onIndexChange, onHold, overlay, foot
   return (
     <View style={[styles.wrap, { height: h * GROUND - crop + radius.sheet }]}>
       <View style={picture}>
-        <Sprite sprite={sprite(night ? spriteNames.sceneGroundNight : spriteNames.sceneGround)} scale={s} style={StyleSheet.absoluteFill} />
+        <Sprite sprite={sprite(spriteNames.sceneGround(at))} scale={s} style={StyleSheet.absoluteFill} />
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: nest }]}>
-          <Sprite sprite={sprite(night ? spriteNames.sceneNestNight : spriteNames.sceneNest)} scale={s} style={StyleSheet.absoluteFill} />
+          <Sprite sprite={sprite(spriteNames.sceneNest(at))} scale={s} style={StyleSheet.absoluteFill} />
         </Animated.View>
       </View>
       {dragons.length ? (
@@ -75,18 +79,20 @@ export function NestScene({ dragons, index, onIndexChange, onHold, overlay, foot
       ) : null}
       {/* The rim is drawn over the dragons, but lets the finger through to them. */}
       <Animated.View style={[picture, { opacity: nest }]} pointerEvents="none">
-        <Sprite sprite={sprite(night ? spriteNames.sceneNestNightFront : spriteNames.sceneNestFront)} scale={s} style={StyleSheet.absoluteFill} />
+        <Sprite sprite={sprite(spriteNames.sceneNestFront(at))} scale={s} style={StyleSheet.absoluteFill} />
       </Animated.View>
-      {overlay ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          {overlay}
-        </View>
-      ) : null}
-      {footer ? (
-        <View style={styles.footer} pointerEvents="box-none">
-          {footer}
-        </View>
-      ) : null}
+      <FixedTheme name={skyTheme(at)}>
+        {overlay ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+            {overlay}
+          </View>
+        ) : null}
+        {footer ? (
+          <View style={styles.footer} pointerEvents="box-none">
+            {footer}
+          </View>
+        ) : null}
+      </FixedTheme>
     </View>
   );
 }

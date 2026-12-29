@@ -1,4 +1,5 @@
-import { Redirect, router, useFocusEffect } from 'expo-router';
+import { Redirect, router, useFocusEffect, useIsFocused } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +20,7 @@ import {
   STAGE_FROM_LEVEL,
 } from '@/domain/rules';
 import { localDay, weekMinutes, weekStart } from '@/domain/stats';
+import { useDaytime } from '@/session/useDaytime';
 import { useClutch } from '@/state/ClutchProvider';
 import { space } from '@/theme';
 import { makeStyles, useColors } from '@/ui/theme';
@@ -27,7 +29,7 @@ import { DragonPicker } from '@/ui/DragonPicker';
 import { IconButton } from '@/ui/IconButton';
 import { PageDots } from '@/ui/PageDots';
 import { ProgressBar, Steps } from '@/ui/Progress';
-import { NestScene } from '@/ui/Scene';
+import { NestScene, skyTheme } from '@/ui/Scene';
 import { Sheet } from '@/ui/Sheet';
 import { T } from '@/ui/Text';
 import { Tile } from '@/ui/Tile';
@@ -47,6 +49,8 @@ export default function Nest() {
   const styles = useStyles();
   const { dragons, current, scan, begin, setCurrent } = useClutch();
   const insets = useSafeAreaInsets();
+  const focused = useIsFocused();
+  const at = useDaytime();
   const [perms, setPerms] = useState<NativePermissions | null>(null);
 
   const [picking, setPicking] = useState(false);
@@ -75,7 +79,10 @@ export default function Nest() {
 
   return (
     <ScrollView style={styles.fill} contentContainerStyle={{ paddingBottom: space.m }} bounces={false}>
+      {/* The clock and battery lie on the sky, not on the theme. */}
+      {focused ? <StatusBar style={skyTheme(at) === 'dark' ? 'light' : 'dark'} /> : null}
       <NestScene
+        at={at}
         dragons={dragons}
         index={index}
         onIndexChange={(i) => void setCurrent(dragons[i].id)}

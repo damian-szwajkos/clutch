@@ -5,6 +5,7 @@
  *   3. If a new kind is added, add one entry to KINDS in dragons.ts.
  * Screens never build sprite names themselves; they ask this file.
  */
+import type { Daytime } from '@/domain/daytime';
 import type { Stage } from '@/domain/progress';
 import type { Sex } from '@/domain/rules';
 import { MOVES } from './moves.generated';
@@ -38,16 +39,12 @@ export const spriteNames = {
     SHARED_LOOK.includes(stage)
       ? `dragon-${kind}-${STAGE_NUMBER[stage]}-${stage}`
       : `dragon-${kind}-${sex}-${STAGE_NUMBER[stage]}-${stage}`,
-  /** The whole nest picture, and its front rim again on a clear background. */
-  sceneNest: 'scene-nest',
-  sceneNestFront: 'scene-nest-front',
-  sceneFocus: 'scene-focus',
-  /** The same nest by moonlight, for the dark theme. Same size and position. */
-  sceneNestNight: 'scene-nest-night',
-  sceneNestNightFront: 'scene-nest-night-front',
+  /** The whole nest picture, and its front rim again on a clear background. Same place at every time of day. */
+  sceneNest: (at: Daytime) => `scene-nest${at === 'day' ? '' : `-${at}`}`,
+  sceneNestFront: (at: Daytime) => `scene-nest${at === 'day' ? '' : `-${at}`}-front`,
   /** The same hill without the nest, for dragons that have outgrown it. */
-  sceneGround: 'scene-ground',
-  sceneGroundNight: 'scene-ground-night',
+  sceneGround: (at: Daytime) => `scene-ground${at === 'day' ? '' : `-${at}`}`,
+  sceneFocus: 'scene-focus',
   sceneShadow: 'scene-shadow',
 } as const;
 

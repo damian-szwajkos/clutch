@@ -23,6 +23,7 @@ HOLE = (675, 1100, 200, 90)  # centre x, centre y, radius x, radius y of the nes
 MOSS = (355, 980)  # left and right edge of the moss
 FRONT_BOTTOM = 1290  # nothing in the nest reaches below this line
 AROUND_NEST = (215, 860, 1125, 1350)  # everything the nest covers, in pixels of the cropped picture
+LAND = 690  # above this line is only sky, in pixels of the cropped picture
 STRAY_LEAF = (770, 1250, 825, 1345)  # a green smudge on the twigs
 MOON = (30, 405, 260)  # left, top and size of the square around it, on the focus sky
 
@@ -55,10 +56,16 @@ def trimmed(path):
     return im.crop(box)
 
 
-def without_nest(scene, ground):
-    """The scene with the bare hill from `ground` where the nest was; the rest stays the same."""
+def without_nest(scene, ground, whole_land=False):
+    """
+    The scene with the bare hill from `ground` where the nest was; the rest stays the same.
+    `whole_land` takes everything under the sky, for a ground whose hills have another tint.
+    """
     mask = Image.new('L', scene.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle(AROUND_NEST, 50, fill=255)
+    if whole_land:
+        ImageDraw.Draw(mask).rectangle((0, LAND, *scene.size), fill=255)
+    else:
+        ImageDraw.Draw(mask).rounded_rectangle(AROUND_NEST, 50, fill=255)
     ground = ground.convert('RGB').resize(scene.size, Image.LANCZOS)
     return Image.composite(ground, scene, mask.filter(ImageFilter.GaussianBlur(25)))
 
@@ -115,16 +122,17 @@ def main():
     nest.crop(SCENE_CROP).save(OUT / 'scene-nest.png')
     front = front.crop(SCENE_CROP)
     front.save(OUT / 'scene-nest-front.png')
-    # The night picture was made from the cropped day one, so its nest is in the same place.
-    night = Image.open(source / 'clutch-bg-nest-night.webp').convert('RGB').resize(front.size, Image.LANCZOS)
-    night.save(OUT / 'scene-nest-night.png')
-    rim = night.convert('RGBA')
-    rim.putalpha(front.getchannel('A'))
-    clear = Image.new('RGBA', front.size, (0, 0, 0, 0))
-    Image.composite(rim, clear, front.getchannel('A').point(lambda a: 255 if a else 0)).save(OUT / 'scene-nest-night-front.png')
-    # The bare hills were made from the two pictures above.
+    # The bare hills were made from the nest pictures.
     without_nest(nest.crop(SCENE_CROP), Image.open(source / 'clutch-bg-ground.webp')).save(OUT / 'scene-ground.png')
-    without_nest(night, Image.open(source / 'clutch-bg-ground-night.webp')).save(OUT / 'scene-ground-night.png')
+    # The other times of day were made from the cropped day picture, so their nest is in the same place.
+    clear = Image.new('RGBA', front.size, (0, 0, 0, 0))
+    for time in ('morning', 'evening', 'night'):
+        scene = Image.open(source / f'clutch-bg-nest-{time}.webp').convert('RGB').resize(front.size, Image.LANCZOS)
+        scene.save(OUT / f'scene-nest-{time}.png')
+        rim = scene.convert('RGBA')
+        rim.putalpha(front.getchannel('A'))
+        Image.composite(rim, clear, front.getchannel('A').point(lambda a: 255 if a else 0)).save(OUT / f'scene-nest-{time}-front.png')
+        without_nest(scene, Image.open(source / f'clutch-bg-ground-{time}.webp'), time != 'night').save(OUT / f'scene-ground-{time}.png')
     shadow().save(OUT / 'scene-shadow.png')
     without_moon(Image.open(source / 'clutch-bg-focus.webp').convert('RGB')).save(OUT / 'scene-focus.png')
 

@@ -4,31 +4,41 @@ import { useSyncExternalStore } from 'react';
 import { defaultNameFor } from '@/content/dragons';
 import { resetDragon } from '@/db/dev';
 import { connectEgg, getSetting, listDragons, markSessionsSeen, saveFinishedSession, setSetting, updateDragon, type Dragon } from '@/db/repo';
+import type { Daytime } from '@/domain/daytime';
 import { planStageJump, type TestSpeed } from '@/domain/devtools';
 import { newEggId } from '@/domain/egg';
 import type { Stage } from '@/domain/progress';
 import { isHatched, type Sex } from '@/domain/rules';
 
-// ---------- speed ----------
+// ---------- speed and time of day ----------
 
 let speed: TestSpeed = 1;
+/** Null: by the phone's clock. */
+let daytime: Daytime | null = null;
 const listeners = new Set<() => void>();
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
 
 export function setTestSpeed(value: TestSpeed) {
   speed = value;
   listeners.forEach((l) => l());
 }
 
-/** The test speed, kept until the app is closed. */
-export function useTestSpeed(): TestSpeed {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l);
-      return () => listeners.delete(l);
-    },
-    () => speed,
-  );
+export function setTestDaytime(value: Daytime | null) {
+  daytime = value;
+  listeners.forEach((l) => l());
 }
+
+/** The test speed, kept until the app is closed. */
+export const useTestSpeed = (): TestSpeed => useSyncExternalStore(subscribe, () => speed);
+
+/** The time of day picked in the test panel, kept until the app is closed. */
+export const useTestDaytime = (): Daytime | null => useSyncExternalStore(subscribe, () => daytime);
 
 // ---------- XP ----------
 

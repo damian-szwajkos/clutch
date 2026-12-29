@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { DAYTIMES } from '@/domain/daytime';
 import { STAGE_ORDER } from '@/domain/rules';
 import { hasSprite, spriteNames } from './artPack';
 import { KINDS } from './dragons';
@@ -32,7 +33,7 @@ describe('art pack', () => {
         }
       }
     }
-    for (const name of [spriteNames.sceneNest, spriteNames.sceneNestFront, spriteNames.sceneNestNight, spriteNames.sceneNestNightFront, spriteNames.sceneGround, spriteNames.sceneGroundNight, spriteNames.sceneShadow, spriteNames.sceneFocus]) {
+    for (const name of [...DAYTIMES.flatMap((at) => [spriteNames.sceneNest(at), spriteNames.sceneNestFront(at), spriteNames.sceneGround(at)]), spriteNames.sceneShadow, spriteNames.sceneFocus]) {
       if (!hasSprite(name)) missing.push(name);
     }
     expect([...new Set(missing)]).toEqual([]);

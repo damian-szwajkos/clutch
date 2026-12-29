@@ -100,6 +100,9 @@ to the iOS work below. Everything else in the brief still holds.
   dropped; never mix its yellow box, outlines or stripes in.
 - Light and dark theme (29 December 2026), picked in Settings. Screens take colours from useColors or
   makeStyles in src/ui/theme.tsx, never from a fixed theme. Add a colour to both themes.
+- The scene behind the dragon follows the phone's clock in both themes (asked by the owner, 29 December
+  2026): morning from 5, day from 9, evening from 17, night from 21 (src/domain/daytime.ts). What lies on
+  the picture uses skyTheme, not the user's theme.
 - Colours, fonts and sizes come from src/theme.ts, parts from src/ui. The tile colour
   of a dragon kind is in src/content/dragons.ts.
 - Text on orange is ink, not white.

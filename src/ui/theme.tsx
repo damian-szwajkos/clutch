@@ -11,6 +11,8 @@ type Ctx = {
   loadTheme: () => Promise<void>;
 };
 
+const COLORS: Record<ThemeName, Colors> = { light: lightColors, dark: darkColors };
+
 const ThemeContext = createContext<Ctx | null>(null);
 
 export function ThemeProvider({ children }: PropsWithChildren) {
@@ -27,9 +29,16 @@ export function ThemeProvider({ children }: PropsWithChildren) {
   }, []);
 
   const value = useMemo(
-    () => ({ theme, colors: theme === 'dark' ? darkColors : lightColors, setTheme, loadTheme }),
+    () => ({ theme, colors: COLORS[theme], setTheme, loadTheme }),
     [theme, setTheme, loadTheme],
   );
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+}
+
+/** One theme for a part of the screen, whatever the user chose. For things that lie on a picture. */
+export function FixedTheme({ name, children }: PropsWithChildren<{ name: ThemeName }>) {
+  const chosen = useTheme();
+  const value = useMemo(() => ({ ...chosen, theme: name, colors: COLORS[name] }), [chosen, name]);
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 

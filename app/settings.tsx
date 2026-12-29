@@ -59,6 +59,7 @@ export default function Settings() {
             />
           ))}
         </View>
+        <T variant="small">{t.settings.lookHint}</T>
       </Tile>
       <Row {...rows.apps} onPress={() => router.push({ pathname: '/block-list', params: { listId: DEFAULT_BLOCK_LIST_ID } })} />
       <Row {...rows.setup} onPress={() => router.push('/setup')} />

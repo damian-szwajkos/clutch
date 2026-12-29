@@ -241,7 +241,8 @@ export const t = {
     title: 'Settings',
     exportEmpty: 'No sessions yet.',
     look: 'Look',
-    themes: { light: { label: 'Light', detail: 'Day in the nest' }, dark: { label: 'Dark', detail: 'Night in the nest' } },
+    themes: { light: { label: 'Light', detail: 'White screens' }, dark: { label: 'Dark', detail: 'Easy on the eyes' } },
+    lookHint: 'The sky behind your dragon follows the time of day.',
     rows: {
       apps: { title: 'Apps to block', body: 'What stays shut while you focus.' },
       setup: { title: 'Setup', body: 'The permissions Clutch needs.' },
@@ -392,6 +393,9 @@ export const t = {
     tooBig: (bytes: number) => `Too big for an NTAG213: ${bytes} bytes`,
     fakeTap: (name: string) => `Fake tap: ${name}`,
     fakeNewEgg: (kind: string) => `Fake a new egg: ${kind}`,
+    daytime: 'Sky in the nest',
+    daytimes: { morning: 'Morning', day: 'Day', evening: 'Evening', night: 'Night' },
+    byClock: "By the phone's clock",
     data: 'App',
     perms: (nfc: boolean, blocking: boolean, notifications: boolean) =>
       `NFC ${onOff(nfc)}, blocking ${onOff(blocking)}, notifications ${onOff(notifications)}`,
